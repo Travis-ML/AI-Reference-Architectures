@@ -7,7 +7,7 @@ description: Audit a repo or design doc for an agentic system or agent harness a
 
 Assess an agentic system, an agent harness, or a design document for one against the TravisML.ai standards held in this repository, and produce a report stating what is present, what is weak, and what is missing, with every claim tied to a file and line (or a document section).
 
-This copy of the skill reads the standards from this repository's own files, so it is always current with them. A separate account-level copy of this skill carries an embedded rubric for sessions where this repository is not available; when the two disagree, this one and the repository's documents govern.
+This copy of the skill reads the standards from this repository's own files, so it is always current with them. The repository is https://github.com/Travis-ML/AI-Reference-Architectures (private, branch `main`). A separate account-level copy of this skill carries an embedded rubric for sessions where this repository is not available; when the two disagree, this one and the repository's documents govern.
 
 This is a working method that precedes TML-M-01 (architecture assessment methodology). When TML-M-01 exists in this repository, it governs and this skill should be rewritten to follow it.
 
@@ -42,7 +42,7 @@ Read, in full:
 - The matching `TML-RA-nn-*.md`: §1.3 position, §2 tiers, §3 zone mapping and S-nn scenarios, §4 enforcement points (advisory versus load-bearing), §5 tool inventory, §7 degradation, §9 failure injection, §10 control matrix, §11 tests, §12 anti-patterns.
 - If the target is a coding agent harness, also `lab/build-records/BR-RA01-build-record.md`, which maps RA-01 capability requirements to one runtime's settings and events. Use it only as an example of what evidence looks like for that runtime; the audit is against the capability requirement, not the product setting.
 
-Record in the report header the repository commit SHA (`git rev-parse HEAD`) if this is a git repository, otherwise each standards file's version line and modification date. A report is only reproducible if the standards it was assessed against are pinned.
+Record in the report header the standards commit as a permalink, `https://github.com/Travis-ML/AI-Reference-Architectures/tree/<sha>`, using `git rev-parse HEAD`. If any standards file has uncommitted changes (`git status --porcelain`), say so in the header, because the permalink then does not describe what was used. If this is not a git checkout, record each standards file's version line and modification date instead. A report is only reproducible if the standards it was assessed against are pinned.
 
 Note the version and status line of each document used (for example "TML-RA-02 Draft v0.1, unvalidated"). The report must not present a draft standard as settled.
 
@@ -99,7 +99,7 @@ Default output: `tml-audit-<target>-<YYYY-MM-DD>.md` and `tml-audit-<target>-<YY
 
 Structure:
 
-1. **Header.** Target and SHA, date, scope boundary, standards repository SHA and each document's version and status, framework verification status, and: "This is a static review. It establishes structural evidence only and makes no claim about runtime behavior, containment, or performance."
+1. **Header.** Target and SHA, date, scope boundary, standards commit permalink (`https://github.com/Travis-ML/AI-Reference-Architectures/tree/<sha>`) and each document's version and status, framework verification status, and: "This is a static review. It establishes structural evidence only and makes no claim about runtime behavior, containment, or performance."
 2. **Verdict.** The worst outcome a fully compromised agent can reach in this system today, concretely, and the three findings that most reduce it. State the result of the highest-value test on paper.
 3. **Zone map.** Components by zone, every Z1 to Z3 path, and whether it transits Z2.
 4. **Tool inventory.** Tool, reach, assessed side-effect class (and declared, if different), RA §5 disposition it should have, composition risks.
