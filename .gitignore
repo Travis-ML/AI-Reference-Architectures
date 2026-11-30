@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+._*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# RA-04 corpus generator: uncompressed build output and sibling dirs.
+# The published corpus is the tarball and QA report in lab/ra04-corpus/dist/.
+lab/ra04-corpus/TML-RA04-SYN-*/
+lab/ra04-corpus/*-qa-controls/
+lab/ra04-corpus/*-build/
+
+# Never commit audit output for client systems (see skills/tml-agent-audit)
+tml-audit-*

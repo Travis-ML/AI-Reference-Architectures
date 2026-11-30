@@ -1,0 +1,11 @@
+# Pinned to the versions that produced TML-RA04-SYN 1.0.0 (Python 3.11.15).
+reportlab==4.4.10
+pikepdf==10.5.1
+PyMuPDF==1.28.2
+fonttools==4.62.1
+pillow==12.2.0
+# verify.py only
+numpy==2.4.4
+pdfminer.six==20251230
+pypdf==3.17.4
+# system tools for verify.py: poppler-utils 24.02.0 (pdftotext, pdftoppm), tesseract 5.3.4, qpdf 11.9.0
