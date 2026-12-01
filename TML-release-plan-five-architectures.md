@@ -20,7 +20,7 @@
 
 | # | Proposal | Why |
 |---|---|---|
-| P-1 | Reserve TML-RA-11 for the Infrastructure Operations Agent. It is excluded from this release. RA-05 is edited to stand alone on endpoint execution | RA-06 to RA-10 are reserved in Tier 2, so 11 is the next free identifier and nothing shifts. RA-05 currently cites a document with no identifier in three places |
+| ~~P-1~~ | ~~Reserve TML-RA-11 for the Infrastructure Operations Agent.~~ **Superseded 2026-12-01:** RA-11 was assigned to the Penetration Testing Agent under the sequential numbering rule, and the Infrastructure Operations Agent takes the next number if revived. Still open: RA-05 is edited to stand alone on endpoint execution | RA-05 currently cites a document with no identifier in three places |
 | P-2 | Validation records name the exact build under test, including products and versions. Solution text stays vendor-agnostic | A result without component versions is noise under the set's own rules. Test evidence gets the same carve-out already granted to incident citations |
 | P-3 | Replace "licensed copilot" with "licensed assistant," and "custom RAG" with "custom-built assistant," across RA-03, RA-05, and the plan | "Copilot" is a Microsoft and GitHub product name. The axis RA-03 actually draws is who holds the enforcement points, which "licensed" and "custom-built" name directly |
 
@@ -175,7 +175,7 @@ The index page also defends two selection choices. First, the five were chosen a
 
 ## 8. Open decisions
 
-1. P-1: TML-RA-11 for the Infrastructure Operations Agent, and RA-05 made stand-alone.
+1. P-1: superseded 2026-12-01 (RA-11 is the Penetration Testing Agent). RA-05 made stand-alone on endpoint execution is still open.
 2. P-2: validation records name the build under test.
 3. P-3: "licensed assistant" and "custom-built assistant."
 4. Validation model section placed in F-01.

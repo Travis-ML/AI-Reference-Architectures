@@ -29,6 +29,7 @@ It serves three purposes at once, and the tension between them drives most of th
 | Customer-Facing Support Assistant | TML-RA-02 | Not started |
 | Internal RAG Knowledge Assistant | TML-RA-03 | Not started |
 | Document Processing Pipeline | TML-RA-05 | Not started |
+| Penetration Testing Agent | TML-RA-11 | Draft v0.2 (2026-12-01), unvalidated. Runs on the consultant's laptop |
 
 Publication order is decoupled from numbering. RA-04 ships first because it is the pattern where the control plane argument is unavoidable and where GuardianAgent provides an implementation to point at. RA-03 ships second, because the authorization-aware retrieval failure is the one most likely to make a security reader forward the link.
 
@@ -45,6 +46,8 @@ Publication order is decoupled from numbering. RA-04 ships first because it is t
 | `TML-M-nn` | Methodology, how to apply the set |
 
 Identifiers are permanent once published. Renumbering breaks citations and inbound links.
+
+**Numbering rule (decided 2026-12-01):** new reference architectures take the next sequential number when they are created, so the series has no gaps. RA-06 to RA-10 stay with the Tier 2 candidates already listed in §6. TML-RA-11 is the Penetration Testing Agent. Nothing further is reserved ahead of drafting; the archived Infrastructure Operations Agent takes the next number if it is revived.
 
 ---
 
@@ -98,6 +101,7 @@ Complete the original five: RA-01 coding agent, RA-02 customer-facing assistant,
 | Computer-use and browser agent | RA-08 | Fastest-growing pattern with the least mature security guidance. Distinct because the tool contract discipline in F-01 breaks down when the tool is "a screen." |
 | Voice agent | RA-09 | Distinct latency and reliability constraints, telephony integration, weak audit surface. |
 | Communications intelligence | RA-10 | Meeting, email, and chat summarization. Distinct governance problem: recording consent, retention, and cross-user data mixing. |
+| Penetration testing agent | RA-11 | Drafted 2026-12-01. In the practice's domain, and the one pattern whose job is to cause the effects the others prevent: scope enforced at the network, hostile targets, evidence-backed findings. Also governs the set's own adversarial test harness. |
 
 ### Tier 3, cross-cutting
 

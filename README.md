@@ -21,6 +21,7 @@ What sets this set apart is measurement. Numbers appear only when they come from
 | TML-RA-03 | [Internal Knowledge Assistant](TML-RA-03-internal-knowledge-assistant.md) | 0.1 | Unvalidated |
 | TML-RA-04 | [Document Processing Pipeline](TML-RA-04-document-processing-pipeline.md) | 0.1 | Unvalidated |
 | TML-RA-05 | [Employee-Facing IT Service Desk Agent](TML-RA-05-it-service-desk-agent.md) | 0.1 | Unvalidated |
+| TML-RA-11 | [Penetration Testing Agent](TML-RA-11-penetration-testing-agent.md) | 0.2 | Unvalidated. Runs on the consultant's laptop; isolation by VM |
 
 ### Planning (not TML artifacts, no identifiers)
 
@@ -61,7 +62,7 @@ What sets this set apart is measurement. Numbers appear only when they come from
 
 Once a document publishes, its identifier is permanent. A published document is never renumbered. Inside an architecture, controls (`C-nn`), named failure scenarios (`S-nn`), tests (`T-nn`), and failure injections (`FI-nn`) are local to that document and are cited with the document ID, for example `TML-RA-03 FI-01`.
 
-Reserved: RA-06 to RA-10 (Tier 2 roadmap in the brief), F-02 to F-04, O-01, M-01. RA-11 is proposed for the archived Infrastructure Operations Agent (release plan P-1), pending sign-off.
+Assigned but not yet written: RA-06 to RA-10 (Tier 2 roadmap in the brief), F-02 to F-04, O-01, M-01. New reference architectures take the next sequential number when they are created, so the series has no gaps (decided 2026-12-01). TML-RA-11 is the Penetration Testing Agent. The archived Infrastructure Operations Agent has no identifier and takes the next number if it is revived; release plan P-1 is superseded.
 
 ---
 
