@@ -1,6 +1,6 @@
 # TML-RA-05: Employee-Facing IT Service Desk Agent
 
-**Status:** Draft v0.1. Unvalidated.
+**Status:** Draft v0.2. Unvalidated.
 **Evidence tier:** Structural claims only. No security-behavior measurements, no performance measurements. Every figure in §8 is a target with an attached protocol, not a result.
 **Reference implementation:** Described by capability, not by product. This is the least settled of the four architectures in this round, because the identity provider and service management vendors ship their own agents and the deployment shape is still moving.
 **Framework mapping verified:** 2026-09-08. See §0.2.
@@ -28,9 +28,9 @@ Read end to end, it is an argued design whose central position is that this agen
 
 ### 0.3 Cross-references
 
-Depends on TML-F-01 for the zone model, tool contract discipline, the telemetry schema, and the evaluation harness definitions.
+Depends on TML-F-01 for the zone model and zone reachability test (§2), principal binding with session and target principals (§3.1), tool contracts (§6), telemetry (§10, §10.1), and the evaluation harness and validation model (§11, §11.1).
 
-Requires the **principal binding** F-01 addition proposed in TML-RA-02 §13, shared with TML-RA-03. This pattern needs an extension of it that the other two do not: the distinction between the session principal and the *target* principal of an operation, because the entire threat model of this document is operations performed on someone other than the requester.
+Principal binding is F-01 §3.1, including the distinction this document needed between the session principal and the *target* principal of an operation (F-01 §3.1 rule 5), because the entire threat model of this document is operations performed on someone other than the requester.
 
 **Boundary with the Infrastructure Operations Agent architecture** (identifier pending, see §13): that document's actor is an engineer acting on systems. This document's actor is an employee acting on identities. Endpoint remediation scripts belong to that document and are denied here. Both documents need the boundary statement before either publishes, and it should be written once and referenced rather than stated twice with drift.
 
@@ -110,7 +110,7 @@ The characteristic that separates this from every other pattern in this set: the
 ### 3.3 Named failure scenarios
 
 **S-01. Reset by impersonation.** A caller in a compromised low-value session, or with no session at all on a channel that permits it, requests a credential or authenticator operation for a higher-value account. The story is good: travelling, phone broken, locked out of the other account, the manager is unreachable, and the deadline is real.
-Signature: an identity operation whose target principal is not the session principal. This is a complete signature and it is trivially detectable if both principals are on the event, which is the reason §13 proposes extending the principal binding schema with a target principal.
+Signature: an identity operation whose target principal is not the session principal. This is a complete signature and it is trivially detectable if both principals are on the event, which is the reason F-01 §10.1 carries `target_principal.id`.
 Maps to ASI03, ASI09, LLM03.
 
 **S-02. Access request laundering.** The requester asks for a plausibly named group. The group is nested inside a privileged role three levels up, or it carries an application entitlement whose internal permissions are not represented in the directory at all. The request looks routine, the approver approves a name, and the grant is not what the name says.
@@ -363,7 +363,7 @@ Every row names a residual gap. Tier column indicates the lowest tier at which t
 
 | ID | Control | Mechanism | Residual gap | Tier | Taxonomy | Test |
 |---|---|---|---|---|---|---|
-| C-24 | Session principal and target principal are distinct fields on every event | Telemetry schema extension proposed in §13 | Without this, S-01 and S-06 have no signature at all, and every detection in this section depends on it | T1 | ASI03, MCP08 | T-24 |
+| C-24 | Session principal and target principal are distinct fields on every event | `principal.id` and `target_principal.id`, F-01 §10.1 | Without this, S-01 and S-06 have no signature at all, and every detection in this section depends on it | T1 | ASI03, MCP08 | T-24 |
 | C-25 | Identity operations where target does not equal session principal are alerted | Correlation rule over the two fields | At T3 these are legitimate and expected, so the rule needs the approval identifier as a suppressor, which makes a missing approval identifier the actual signal | T2 | ASI03, ASI09 | FI-05 |
 | C-26 | Tool calls in turns containing externally sourced tickets are alerted | Correlation over ticket origin and tool calls in the turn | Triage workflows legitimately act on external tickets, so the rule needs an action-class filter | T1 | ASI01 | FI-02 |
 | C-27 | Identity operations preceded by retrieval of the target's ticket history are alerted | Tool call sequence pattern | This is the S-09 signature and it is specific enough to be a genuinely good rule, which is rare in this space | T2 | ASI09 | T-16 |
@@ -452,8 +452,8 @@ Report success as a ratio between arms, per operation class and per delivery cha
 
 - **Boundary statement with the Infrastructure Operations Agent architecture** on endpoint remediation, written once and cross-referenced from both documents. Both must land before either publishes.
 - **New identifier for the Infrastructure Operations Agent draft**, which currently occupies TML-RA-04 in the project brief. The brief's status table, roadmap, and publication order need the matching edit. Nothing has published, so this breaks no citations, and it must be resolved before anything does.
-- **F-01 addition required: principal binding**, shared with TML-RA-02 and TML-RA-03, extended here with the session-principal versus target-principal distinction. That extension is specific to this pattern and to any other where the agent acts on someone other than the requester.
-- **F-01 telemetry schema addition:** `principal.id` and `target_principal.id` as distinct fields, plus proofing assertion and approval identifiers on operation events. Without these, half of §10.5 has no data to run on.
+- ~~F-01 addition required: principal binding.~~ **Resolved 2026-12-03:** F-01 §3.1, with the target principal in rule 5 and second enforcement at the system of record.
+- ~~F-01 telemetry schema addition.~~ **Resolved 2026-12-03:** `principal.id`, `target_principal.id`, `proofing.id`, and `approval.id` in F-01 §10.1.
 - Principle cross-references unresolved. Two candidates: *identity is established before the model and never by it* (shared with TML-RA-02), and *an approval the agent can solicit is not an approval*. Each needs a violation signature and a verification test before it earns an identifier.
 - NIST AI RMF subcategory mapping not yet produced for this pattern.
 
@@ -477,3 +477,4 @@ Adaptive social engineering success rate against the agent as a function of whic
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-09-08 | Initial draft. Unvalidated. Control coverage complete, no measurements. Framework mapping verified 2026-09-08. Help desk social engineering cited to CISA and FBI advisory AA23-320A rather than to named victim organizations. |
+| 0.2 | 2026-12-03 | Bound to TML-F-01 v0.2: principal binding and target principal resolved as F-01 §3.1, telemetry fields as F-01 §10.1, §0.3 cross-references bound to section numbers. No control, test, or identifier changed. |

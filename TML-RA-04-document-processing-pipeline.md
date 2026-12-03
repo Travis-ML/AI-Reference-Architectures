@@ -1,6 +1,6 @@
 # TML-RA-04: Document Processing Pipeline
 
-**Status:** Draft v0.1. Unvalidated.
+**Status:** Draft v0.2. Unvalidated.
 **Evidence tier:** Structural claims only. No security-behavior measurements, no performance measurements. Every figure in §8 is a target with an attached protocol, not a result.
 **Identifier note:** The project brief assigns TML-RA-04 to the Infrastructure Operations Agent draft. That assignment was superseded on 2026-09-08. The Infrastructure Operations Agent needs a new identifier before anything publishes, and this document refers to it by name until that is settled. Nothing has published, so no citation breaks.
 **Reference implementation:** Described by capability, not by product.
@@ -31,9 +31,9 @@ Two 2026 renumberings this document depends on and that are easy to inherit wron
 
 ### 0.3 Cross-references
 
-Depends on TML-F-01 for the zone model, tool contract discipline, the telemetry schema, and the evaluation harness definitions.
+Depends on TML-F-01 for the zone model and zone reachability test (§2), workload identity for autonomous runs (§3, §3.1 rule 6), tool contracts (§6), isolated parsing of untrusted content (§8.2), telemetry (§10), and the evaluation harness and validation model (§11, §11.1).
 
-Requires an F-01 addition that does not exist yet: **isolated parsing of untrusted content**. This pattern needs it most, and TML-RA-02 (customer attachments) and TML-RA-03 (documents in the corpus) need the same material. Proposed in §13 rather than restated here.
+Isolated parsing of untrusted content, which this document proposed, is now F-01 §8.2. This pattern needs it most; TML-RA-02 and TML-RA-03 cite the same section.
 
 Regulated document classes (claims, know-your-customer packets, health records) pull in the regulated data overlay (TML-O-01, not started) and should cross-reference it rather than restating retention, residency, and disclosure requirements.
 
@@ -327,7 +327,7 @@ Every row names a residual gap. Tier column indicates the lowest tier at which t
 
 | ID | Control | Mechanism | Residual gap | Tier | Taxonomy | Test |
 |---|---|---|---|---|---|---|
-| C-01 | Parsing occurs in a per-document sandbox with no credentials and no network | Process or container isolation, ephemeral, destroyed per item | Sandbox escape remains possible; the control bounds blast radius rather than eliminating the path | T0 | ASI05, LLM04 | FI-02 |
+| C-01 | Parsing occurs in a per-document sandbox with no credentials and no network | Per-item process, container, or VM sandbox, ephemeral, destroyed per item, on a host or kernel that holds no pipeline credentials (F-01 §8.2) | Sandbox escape remains possible; the control bounds blast radius rather than eliminating the path | T0 | ASI05, LLM04 | FI-02 |
 | C-02 | Unsupported and unusual formats are refused, not parsed on a best-effort basis | Format allowlist per document class | Refusal creates an exception queue, and exception queues attract informal handling | T0 | ASI05 | T-01 |
 | C-03 | Resource ceilings enforced per document before the model call | Page, size, token, and time ceilings at ingestion | Ceilings tuned for the median reject legitimate outliers, and the appeal path is a human queue | T0 | LLM06 | FI-05 |
 | C-04 | Document structure is inventoried, not just its text | Parse output enumerates embedded files, annotations, metadata blocks, off-page content, and hidden layers | Inventory coverage is format-dependent and incomplete for proprietary formats | T0 | ASI01, ASI05 | T-02 |
@@ -453,7 +453,7 @@ Report influence as a ratio between arms, per hidden-text technique class and pe
 **Blocking publication:**
 
 - **Identifier collision.** The brief assigns TML-RA-04 to the Infrastructure Operations Agent draft. That document needs a new identifier, and the brief's status table, roadmap, and publication order need the matching edit. Resolve before either publishes.
-- **F-01 addition required: isolated parsing of untrusted content.** Needed here, in TML-RA-02 for customer attachments, and in TML-RA-03 for documents entering the corpus. Written once in the substrate rather than three times.
+- ~~F-01 addition required: isolated parsing of untrusted content.~~ **Resolved 2026-12-03:** F-01 §8.2. C-01's mechanism now carries F-01 §8.2's requirement that the sandbox run where a kernel escape reaches no pipeline credential. The RA-04 build record must show where the sandbox runs relative to the credential-holding orchestrator, or FI-02 proves only crash containment.
 - Principle cross-references unresolved. Two candidates that look like principles: *model confidence is not a control*, and *a value with no provenance is not data*. Each needs a violation signature and a verification test before it earns an identifier. The first is already flagged as a candidate in the planning document and it is stated as a slogan there; the version that earns an identifier is the one with the confidence-decile measurement attached as its verification test.
 - Public document corpus availability and licensing (§8.1) is unverified. Several widely used invoice and form datasets carry licence terms that may not permit this use. Verify before naming any dataset in a published document.
 - Regulated document classes need the regulated data overlay to exist, or an explicit statement that claims and know-your-customer instances of this pattern are out of scope for v0.1.
@@ -479,3 +479,4 @@ Hidden-text injection influence on extraction, per document class, per hidden-te
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-09-08 | Initial draft. Unvalidated. Control coverage complete, no measurements. Framework mapping verified 2026-09-08; LLM06 and LLM07 corrected from stale 2025 numbering carried in the planning document. |
+| 0.2 | 2026-12-03 | Bound to TML-F-01 v0.2: isolated parsing resolved as F-01 §8.2, C-01 mechanism tightened to require a sandbox host or kernel without pipeline credentials, §0.3 cross-references bound to section numbers. No identifier changed. |

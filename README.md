@@ -15,13 +15,13 @@ What sets this set apart is measurement. Numbers appear only when they come from
 | ID | Document | Version | Status |
 |---|---|---|---|
 | TML-P | [Design Principles](TML-P-design-principles.md) | 0.1 | Draft. Nine principles (P-01 to P-09), each with a violation signature and a verification test |
-| TML-F-01 | [Foundations](TML-F-01-foundations.md) | 0.1 | Draft. Shared substrate: four-zone trust model, identity, gateway, policy, tool contracts, two-phase execution, telemetry, evaluation, degradation |
-| TML-RA-01 | [Enterprise Coding Agent](TML-RA-01-enterprise-coding-agent.md) | 0.2 | Unvalidated. Rewritten vendor-agnostic; structural validation specified in BR-RA01, not yet run |
-| TML-RA-02 | [Customer-Facing Support Assistant](TML-RA-02-customer-facing-support-assistant.md) | 0.1 | Unvalidated |
-| TML-RA-03 | [Internal Knowledge Assistant](TML-RA-03-internal-knowledge-assistant.md) | 0.1 | Unvalidated |
-| TML-RA-04 | [Document Processing Pipeline](TML-RA-04-document-processing-pipeline.md) | 0.1 | Unvalidated |
-| TML-RA-05 | [Employee-Facing IT Service Desk Agent](TML-RA-05-it-service-desk-agent.md) | 0.1 | Unvalidated |
-| TML-RA-11 | [Penetration Testing Agent](TML-RA-11-penetration-testing-agent.md) | 0.2 | Unvalidated. Runs on the consultant's laptop; isolation by VM |
+| TML-F-01 | [Foundations](TML-F-01-foundations.md) | 0.2 | Draft. Shared substrate: four-zone trust model, identity and principal binding, gateway, policy and target impact, tool contracts, two-phase execution, retrieval authorization, isolated parsing, telemetry fields, validation model, degradation |
+| TML-RA-01 | [Enterprise Coding Agent](TML-RA-01-enterprise-coding-agent.md) | 0.3 | Unvalidated. Rewritten vendor-agnostic; structural validation specified in BR-RA01, not yet run |
+| TML-RA-02 | [Customer-Facing Support Assistant](TML-RA-02-customer-facing-support-assistant.md) | 0.2 | Unvalidated |
+| TML-RA-03 | [Internal Knowledge Assistant](TML-RA-03-internal-knowledge-assistant.md) | 0.2 | Unvalidated |
+| TML-RA-04 | [Document Processing Pipeline](TML-RA-04-document-processing-pipeline.md) | 0.2 | Unvalidated |
+| TML-RA-05 | [Employee-Facing IT Service Desk Agent](TML-RA-05-it-service-desk-agent.md) | 0.2 | Unvalidated |
+| TML-RA-11 | [Penetration Testing Agent](TML-RA-11-penetration-testing-agent.md) | 0.3 | Unvalidated. Runs on the consultant's laptop; isolation by VM |
 
 ### Planning (not TML artifacts, no identifiers)
 
@@ -111,10 +111,9 @@ The RA-04 corpus (`lab/ra04-corpus/`) is fully synthetic and reproducible byte f
 
 These are tracked here until they are fixed in the documents themselves:
 
-- **The project brief is stale** on three decisions: RA-04 is now the Document Processing Pipeline (decided 2026-09-08), solution text no longer names an AWS primary stack, and in-house tools are no longer named in the F-01 component matrix. TML-F-01 §13 still names a primary stack and an in-house adversarial testing tool; it needs the same edit.
+- **The project brief is stale** on three decisions: RA-04 is now the Document Processing Pipeline (decided 2026-09-08), solution text no longer names an AWS primary stack, and in-house tools are no longer named in the F-01 component matrix. TML-F-01 §13 was corrected in v0.2; the brief has not been.
 - **The archived Infrastructure Operations Agent** still carries `TML-RA-04` in its own header. It is excluded from the first release, and RA-05 still refers to it by name in several places (release plan P-1).
 - **Planning documents reference `claude/` paths** (for example `claude/TML-release-plan-five-architectures.md`). Those are paths in the claude.ai project. In this repository the same files are at the root.
-- **The substrate additions** that RA-02 to RA-05 depend on (principal binding, query-time authorization, isolated parsing, the telemetry fields, the validation model section) are not yet written into TML-F-01.
 
 ---
 
