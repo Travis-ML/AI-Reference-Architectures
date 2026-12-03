@@ -31,6 +31,7 @@ What sets this set apart is measurement. Numbers appear only when they come from
 | [TML-RA-plan-next-four.md](TML-RA-plan-next-four.md) | Selection logic and skeleton for RA-02 to RA-05 |
 | [TML-release-plan-five-architectures.md](TML-release-plan-five-architectures.md) | First release: what "Validated" means, highest-value test per architecture, work queue, open decisions |
 | [TML-validation-plan.md](TML-validation-plan.md) | Lab work to earn "Validated (structural)" for each architecture |
+| [lab/aws/TML-lab-aws-blueprint.md](lab/aws/TML-lab-aws-blueprint.md) | AWS environments for the validation plan: what runs in AWS versus the local lab, cell pattern, guardrails, spin-up and teardown |
 | [TML-site-architectures-section-design.md](TML-site-architectures-section-design.md) | Design for the `/architectures/` section of travisml.ai |
 
 ---
@@ -42,6 +43,7 @@ What sets this set apart is measurement. Numbers appear only when they come from
 ├── TML-P-*.md, TML-F-*.md, TML-RA-*.md   Standards
 ├── TML-*-plan*.md, TML-project-brief.md  Planning
 ├── lab/
+│   ├── aws/                              AWS lab blueprint (test infrastructure only, never a validated component)
 │   ├── build-records/                    Exact products and versions under test, per architecture
 │   └── ra04-corpus/                      TML-RA04-SYN synthetic corpus: generator, verifier, published tarball, QA report
 ├── archive/                              Superseded drafts. Never cite these as a standard
