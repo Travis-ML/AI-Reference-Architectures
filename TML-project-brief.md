@@ -23,13 +23,14 @@ It serves three purposes at once, and the tension between them drives most of th
 | Document | ID | Status |
 |---|---|---|
 | Design Principles | TML-P | Draft v0.1 complete, 9 principles |
-| Foundations | TML-F-01 | Draft v0.1 complete |
-| Infrastructure Operations Agent | TML-RA-04 | Draft v0.1 complete, performance figures unvalidated |
-| Enterprise Coding Agent | TML-RA-01 | Not started |
-| Customer-Facing Support Assistant | TML-RA-02 | Not started |
-| Internal RAG Knowledge Assistant | TML-RA-03 | Not started |
-| Document Processing Pipeline | TML-RA-05 | Not started |
-| Penetration Testing Agent | TML-RA-11 | Draft v0.2 (2026-12-01), unvalidated. Runs on the consultant's laptop |
+| Foundations | TML-F-01 | Draft v0.2 (2026-12-03). Substrate additions from RA-01 to RA-05 and RA-11 written in |
+| Enterprise Coding Agent | TML-RA-01 | Draft v0.3, unvalidated. Vendor-agnostic rewrite done; build record BR-RA01 |
+| Customer-Facing Support Assistant | TML-RA-02 | Draft v0.2, unvalidated |
+| Internal Knowledge Assistant | TML-RA-03 | Draft v0.2, unvalidated |
+| Document Processing Pipeline | TML-RA-04 | Draft v0.2, unvalidated. Synthetic corpus TML-RA04-SYN 1.0.0 built |
+| Employee-Facing IT Service Desk Agent | TML-RA-05 | Draft v0.2, unvalidated |
+| Infrastructure Operations Agent | none | Archived. Takes the next free identifier if revived |
+| Penetration Testing Agent | TML-RA-11 | Draft v0.3 (2026-12-03), unvalidated. Runs on the consultant's laptop |
 
 Publication order is decoupled from numbering. RA-04 ships first because it is the pattern where the control plane argument is unavoidable and where GuardianAgent provides an implementation to point at. RA-03 ships second, because the authorization-aware retrieval failure is the one most likely to make a security reader forward the link.
 

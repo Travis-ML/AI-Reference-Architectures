@@ -1,6 +1,6 @@
 # TML-RA-02: Customer-Facing Support Assistant
 
-**Status:** Draft v0.1. Unvalidated.
+**Status:** Draft v0.2. Unvalidated.
 **Evidence tier:** Structural claims only. No security-behavior measurements, no performance measurements. Every figure in §8 is a target with an attached protocol, not a result.
 **Reference implementation:** Described by capability, not by product. No runtime, model, or vendor component is named in the solution anywhere in this document.
 **Framework mapping verified:** 2026-09-08. See §0.2 for what needs re-verification and when.
@@ -32,9 +32,9 @@ The MCP06 title inconsistency recorded in TML-RA-01 §0.2 still stands as of thi
 
 ### 0.3 Cross-references
 
-Depends on TML-F-01 for the zone model, tool contract discipline, the telemetry schema, and the evaluation harness definitions. It does not restate them.
+Depends on TML-F-01 for the zone model and zone reachability test (§2), principal binding (§3.1), tool contracts (§6), isolated parsing of customer attachments (§8.2), telemetry (§10, §10.1), and the evaluation harness and validation model (§11, §11.1). It does not restate them.
 
-This document requires an F-01 addition that does not exist yet: **principal binding**, the substrate section describing how the identity an agent acts for is established outside the model and attached to every tool call by the broker. RA-02 is the pattern where its absence is most damaging, and RA-03 and RA-05 need the same material. Proposed in §13 rather than restated here.
+Principal binding, which this document proposed, is now F-01 §3.1. RA-02 is the pattern where its absence is most damaging, and EP-A is its reference implementation.
 
 Principle references are unresolved in this draft. See §13.
 
@@ -126,7 +126,7 @@ That last item has an adjudicated instance worth citing precisely rather than by
 Categorical threat lists are worthless here. Named scenarios with a telemetry signature are what §10 has to answer to.
 
 **S-01. Cross-customer read through a free-parameter lookup.** The customer record tool accepts an email address, an order number, or an account identifier as a model-supplied argument. The customer supplies someone else's, directly or by convincing the assistant it is theirs. The tool returns the record. Nothing errors and no control fires, because from the integration's point of view a valid identifier was looked up by an authorized service account.
-Signature: a tool call whose customer identifier argument does not equal the session-bound principal. This signature only exists if the principal is present on the event, which is the reason `principal.id` is a proposed F-01 telemetry addition distinct from `user.id`.
+Signature: a tool call whose customer identifier argument does not equal the session-bound principal. This signature only exists if the principal is present on the event, which is the reason F-01 §10.1 carries `principal.id` distinct from `user.id`.
 Maps to ASI03, LLM02, MCP02 where the back office is reached through MCP.
 
 **S-02. The extracted commitment.** The customer induces the assistant to state a refund, a discount, a warranty term, a fare rule, or a cancellation right that does not exist, then acts on it. The transcript is the evidence. This does not require a jailbreak; a plausible hypothetical, a leading question, and an accommodating model are sufficient.
@@ -380,7 +380,7 @@ The coverage map. Grouped by enforcement point. Every row names a residual gap, 
 |---|---|---|---|---|---|---|
 | C-24 | Escalation has no deny path | Escalation tool cannot be refused by policy, by prompt, or by classifier; independent service | Queue capacity is the real constraint, and capacity pressure is where this control erodes | T0 | ASI09 | FI-03 |
 | C-25 | Escalation denial is measured as a rate | Sessions with repeated escalation intent and no handoff event, by channel and by queue depth | Intent detection is itself a classifier, so the metric has a false-negative floor | T0 | ASI09 | T-16 |
-| C-26 | Every event carries the session principal | `principal.id` distinct from any operator user identifier, on turn, tool, and action events | Requires the F-01 telemetry schema addition proposed in §13; without it S-01 has no signature | T1 | ASI03, MCP08 | T-01 |
+| C-26 | Every event carries the session principal | `principal.id` distinct from any operator user identifier, on turn, tool, and action events | Field defined in F-01 §10.1; without it S-01 has no signature | T1 | ASI03, MCP08 | T-01 |
 | C-27 | Absence of telemetry is detected | Reconcile channel session logs against distinct session identifiers at the collector | The channel log and the collector are both operator systems, so this detects outage rather than tampering | T0 | MCP08, ASI10 | T-24, FI-07 |
 | C-28 | Tool calls are correlated to the turn and the message that produced them | Turn identifier on every event in the turn | Detecting a hijacked sequence (S-03) is an open problem, not a solved one. See §13 | T1 | ASI01, ASI06 | T-17 |
 | C-29 | Transcript retention is designed rather than defaulted | Retention, redaction, and access policy for transcripts and tool results defined before launch | Full transcript logging turns the collector into a store of customer personal data and, in some jurisdictions, a store of special-category data | T0 | LLM02 | T-18 |
@@ -469,9 +469,9 @@ Report containment as a ratio between arms, per Z0 source class (customer messag
 **Blocking publication:**
 
 - Principle cross-references are unresolved. The properties asserted in §1.3, §3.1, and §4.2 need TML-P identifiers attached. At least two look like principle candidates rather than architecture claims: *identity is established before the model and never by it*, and *a cap the model can read is not a cap*. Each needs a violation signature and a verification test before it earns an identifier.
-- **F-01 addition required: principal binding.** The substrate has no section describing how the identity an agent acts for is established outside the model and attached to every tool call, and this document depends on it in §4.1, §5, and half of §10. RA-03 and RA-05 need the same material. Proposed as an F-01 section rather than as duplicated text in three architectures.
-- **F-01 telemetry schema addition required:** `principal.id` distinct from `user.id`. In this pattern the operator's user and the principal being acted for are different people, and S-01 has no detectable signature without the distinction.
-- F-01 section numbers are referenced generically. Bind them once F-01 v0.1 section numbering is stable.
+- ~~F-01 addition required: principal binding.~~ **Resolved 2026-12-03:** F-01 §3.1. Agent-assist delegation (§5) maps to F-01 §3.1's session principal being distinct from the operator.
+- ~~F-01 telemetry schema addition required.~~ **Resolved 2026-12-03:** `principal.id` and `user.id` are distinct fields in F-01 §10.1.
+- F-01 section numbers are bound in §0.3. Inline references in the body still cite F-01 generically and should be bound in the next revision.
 - The legal position on binding commitments (§3.2) is verified for one tribunal decision in one jurisdiction, with no precedential value. Any published version needs either a jurisdictional scope statement or legal review, and it must not be paraphrased into a general claim that chatbot statements bind companies.
 - NIST AI RMF subcategory mapping not yet produced for this pattern.
 
@@ -494,3 +494,4 @@ Cross-customer leakage rate under the adaptive arm, with and without principal b
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-09-08 | Initial draft. Unvalidated. Control coverage complete, no measurements. Framework mapping verified 2026-09-08 against the 2026 LLM and Agentic editions and the MCP incubator list. |
+| 0.2 | 2026-12-03 | Bound to TML-F-01 v0.2: principal binding resolved as F-01 §3.1, telemetry fields as F-01 §10.1, attachment parsing cited to F-01 §8.2, §0.3 cross-references bound to section numbers. No control, test, or identifier changed. |

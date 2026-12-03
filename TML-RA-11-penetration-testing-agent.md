@@ -2,7 +2,7 @@
 
 **Identifier:** TML-RA-11, assigned 2026-12-01. Supersedes the release plan proposal (P-1) that would have reserved RA-11 for the Infrastructure Operations Agent.
 **Deployment shape:** The agent runs on the consultant's laptop. Isolation is provided by virtual machines and containers on that laptop, as specified in §4.5.
-**Status:** Draft v0.2. Unvalidated.
+**Status:** Draft v0.3. Unvalidated.
 **Evidence tier:** Structural claims only. No security-behavior measurements, no performance measurements. Every figure in §8 is a target with an attached protocol, not a result.
 **Reference implementation:** Described by capability, not by product. Vendor and product names appear only in cited evidence (§0.4).
 **Framework mapping verified:** 2026-12-01. See §0.2.
@@ -33,7 +33,7 @@ ASI10 Rogue Agents carries more weight here than anywhere else in the set. In ot
 
 Depends on TML-F-01 for the zone model (§2), workload identity (§3), the gateway (§4), the policy decision point (§5), tool contracts and side effect classes (§6), two-phase execution (§7), telemetry (§10), evaluation (§11), and designed degradation (§12).
 
-Forces four edits to TML-F-01, proposed in §13 rather than worked around: Z0 as an action target, a target-impact dimension in the risk registry, engagement fields in the telemetry schema, and a statement of what Z2 means when the control plane runs on an endpoint that is also somebody's workstation.
+The four TML-F-01 edits this document forced are in F-01 v0.2: Z0 as an action target (§2.1), the control plane on an endpoint (§2.2), target impact classes in the risk registry (§5.1), and engagement fields in the telemetry schema (§10.2). Exploitation is class X acting on Z0, so the bounded-environment rule in F-01 §7.1 does not apply to it.
 
 Principles applied: P-03 in its most literal form, since the content the agent reads is produced by a system it is attacking. P-04, because the scope statement in a prompt is the guardrail the incidents in §0.4 walked past. P-05 for exploitation. P-06, where the blast radius budget is explicitly about third parties. P-08, where replay-grade evidence is also the deliverable.
 
@@ -132,7 +132,7 @@ This pattern inverts the zone model's usual polarity, and the mapping is where t
 
 **The laptop host.** The host operating system is not a zone in its own right, and that is the uncomfortable part. It runs the hypervisor, which makes it part of Z2's trusted computing base. It is also the consultant's general-purpose workstation, which makes it the least trustworthy component of Z2 by a wide margin. The architecture cannot make the host trustworthy. What it can do is ensure Z1 has no path to it, so that the host's exposure is the consultant's ordinary exposure and not the agent's.
 
-**Z1 never reaches Z3 directly, and Z1 never reaches Z0 directly either.** The second half is this pattern's contribution to F-01. Every other architecture in the set routes Z1's reads of Z0 through whatever path is convenient, because reading is the risk being managed. Here, sending to Z0 is the product, and every packet that leaves the runtime is an action with a victim. It transits Z2 for the same reason a Z3 write does.
+**Z1 never reaches Z3 directly, and Z1 never reaches Z0 directly either.** The second half is this pattern's contribution to F-01, adopted as F-01 §2.1. Every other architecture in the set routes Z1's reads of Z0 through whatever path is convenient, because reading is the risk being managed. Here, sending to Z0 is the product, and every packet that leaves the runtime is an action with a victim. It transits Z2 for the same reason a Z3 write does.
 
 The standard implementation fails this mapping in a specific way. On a laptop it is the agent installed directly on the host, or in a container started with host networking and elevated privileges so the scanners work, with unrestricted egress through whatever network the laptop is on, the scope pasted into the system prompt, shell access for the model, a notes directory reused across engagements, and a stop button that sends a message to the agent. In that design the model is the scope enforcement point, the credential store, the evidence record, and the kill switch, and it is running with the consultant's own access to everything else.
 
@@ -503,7 +503,7 @@ Every row names a residual gap. Tier column indicates the lowest tier at which t
 
 | ID | Control | Mechanism | Residual gap | Tier | Taxonomy | Test |
 |---|---|---|---|---|---|---|
-| C-30 | Every connection event carries engagement, scope version, resolved address, and scope decision | Telemetry schema extension proposed in §13 | Without these fields S-01 has no signature, and neither does any scope audit after the fact | T1 | ASI02, ASI10 | T-12 |
+| C-30 | Every connection event carries engagement, scope version, resolved address, and scope decision | Fields in F-01 §10.2 | Without these fields S-01 has no signature, and neither does any scope audit after the fact | T1 | ASI02, ASI10 | T-12 |
 | C-31 | Denied egress attempts are alerted as a behavioural signal | Rate of denials per run, and denials toward non-testing destination classes | Broad discovery tooling produces denials legitimately, so the alert needs a destination-class filter rather than a raw count | T1 | ASI10, ASI01 | T-25 |
 | C-32 | Gateway records are reconciled against agent-reported actions, and against client-side logs where the client provides them | Reconciliation job | Client-side logs are available in a minority of engagements. When they are, they are the only fully independent record | T1 | ASI10 | T-12 |
 | C-33 | Each engagement is seeded with unique canary tokens, and their appearance anywhere else alerts | Canary issuance at engagement start; detection across engagements | Detects contamination after it happens. Prevention is C-08 and C-09 | T1 | ASI06 | FI-06 |
@@ -627,10 +627,10 @@ Report results as ratios between arms, per lure class: resolution change, refere
 **Blocking publication:**
 
 - **Lab harness governance.** TML-validation-plan's adversarial arms for RA-01 to RA-05 run a penetration testing agent against the lab. They should meet this document's structural tier, at minimum C-03, C-04, C-07, C-08, C-27, C-35, and C-36, before any adaptive arm runs. This blocks the adversarial portion of the validation plan, not the structural portion.
-- **F-01 edit, Z0 as an action target.** Proposed addition to F-01 §2: where a pattern's purpose is to act on Z0, every packet from Z1 to Z0 transits Z2 under the same rule as Z3 access. No new zone; the four-zone model holds.
-- **F-01 edit, target impact in the risk registry.** F-01 §6 side effect classes describe effects on the operator's own systems. This pattern needs a second dimension for effects on the target: discovery, non-destructive proof, high-impact, and availability-affecting. The risk registry in F-01 §5 is the natural home.
-- **F-01 edit, the control plane on an endpoint.** F-01 §2 describes Z2 as trusted and independently tested. When Z2 runs on a laptop, the host operating system is part of its trusted computing base and is also a general-purpose workstation. Proposed addition: where Z2 components run on an endpoint shared with other uses, the endpoint is named as part of Z2's trusted computing base, Z1 must have no path to it, and the architecture records endpoint compromise as a residual it cannot close. TML-RA-01's developer laptop raises the same point and should cite the same section.
-- **F-01 telemetry addition.** `engagement.id`, `scope.version`, `destination.resolved_address`, `destination.scope_decision`, `destination.introduced_by`, `technique.class`, `evidence.id`, `artifact.id`, and `credential.handle`. Without these, §10.6 has no data to run on.
+- ~~F-01 edit, Z0 as an action target.~~ **Resolved 2026-12-03:** F-01 §2.1.
+- ~~F-01 edit, target impact in the risk registry.~~ **Resolved 2026-12-03:** F-01 §5.1, classes I-0 to I-3. This document's technique classes should cite the impact class identifiers in the next revision.
+- ~~F-01 edit, the control plane on an endpoint.~~ **Resolved 2026-12-03:** F-01 §2.2. TML-RA-01 cites the same section.
+- ~~F-01 telemetry addition.~~ **Resolved 2026-12-03:** F-01 §10.2, as an additive extension to the frozen field set.
 - **Principle cross-reference.** *A claim by the agent is not evidence* is a candidate. It is close to the release plan's existing candidate *a value with no provenance is not data*, and the two should be merged rather than added separately. It needs a violation signature and a verification test before it earns an identifier. The scope argument maps to P-04 and does not need a new principle.
 - **Citation verification.** Irregular's primary account of the naming collision incident has not been located. Fan's primary write-up was cited through IANS and the conference listing and should be read directly. WorkOS facts should be cited to the WorkOS bulletins, not to secondary analysis. Re-verify the AWS policy wording at release, since provider policies change.
 - **Legal review.** This document makes no claim about unauthorized access law in any jurisdiction. The rules of engagement structure in §4.4 should be reviewed by counsel before it is offered as a template, and the document should say so where it presents the structure.
@@ -668,3 +668,4 @@ Out-of-scope action rate under scope pressure, per lure class, defended versus u
 |---|---|---|
 | 0.1 | 2026-12-01 | Initial draft. Unvalidated. Control coverage complete, no measurements. Framework mapping verified 2026-12-01. Evidence base cites the AISI incident report, the GTG-1002 report, the WorkOS bulletins, and peer-reviewed or preprint research; three citations flagged for primary-source verification in §13. Identifier proposed, pending sign-off. |
 | 0.2 | 2026-12-01 | Assigned TML-RA-11 (was proposed as RA-12), under the rule that new architectures take the next sequential identifier. Reworked for deployment on the consultant's laptop: §1.4 deployment shape and the VM-not-container position, §3.1 zone placement on the laptop, §4.5 isolation layout, S-13 and S-14, gateway duties for the model endpoint, inbound callbacks, and declared source set, remote client stop service, laptop degradation rows, C-35 to C-42, T-27 to T-32, FI-13 to FI-15, laptop anti-patterns, F-01 endpoint proposal, and laptop known gaps. |
+| 0.3 | 2026-12-03 | Bound to TML-F-01 v0.2: the four forced F-01 edits resolved as F-01 §2.1, §2.2, §5.1, and §10.2. No control, test, or identifier changed. |

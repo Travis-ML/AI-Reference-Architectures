@@ -1,6 +1,6 @@
 # TML-RA-03: Internal Knowledge Assistant
 
-**Status:** Draft v0.1. Unvalidated.
+**Status:** Draft v0.2. Unvalidated.
 **Evidence tier:** Structural claims only. No security-behavior measurements, no performance measurements. Every figure in §8 is a target with an attached protocol, not a result.
 **Scope note:** This draft covers both the licensed connector copilot and the custom-built retrieval application, with the copilot as the primary case. This extends the project brief's "Internal RAG Knowledge Assistant" and was recommended in the planning document. Recorded here as a scope decision taken at draft time and open to reversal before publication. See §13.
 **Reference implementation:** Described by capability, not by product. Vendor names appear only in the incident citation in §1.3 and §3.3, used as evidence.
@@ -31,9 +31,9 @@ Two identifiers in the 2026 LLM edition matter more to this pattern than to any 
 
 ### 0.3 Cross-references
 
-Depends on TML-F-01 for the zone model, tool contract discipline, the telemetry schema, and the evaluation harness definitions.
+Depends on TML-F-01 for the zone model and zone reachability test (§2), principal binding (§3.1), tool contracts (§6), query-time authorization at the retrieval boundary (§8.1), isolated parsing of documents entering the corpus (§8.2), telemetry (§10, §10.1), and the evaluation harness and validation model (§11, §11.1).
 
-Requires two F-01 additions that do not exist yet, both proposed in §13 rather than restated here: **principal binding**, shared with TML-RA-02 and TML-RA-05, and **query-time authorization at the retrieval boundary**, which is specific enough to this pattern that it could reasonably live here instead. The argument for putting it in the substrate is that the security operations agent pattern (Tier 2) will need it too.
+The two F-01 additions this document required now exist: principal binding (F-01 §3.1) and query-time authorization at the retrieval boundary (F-01 §8.1). The second was placed in the substrate because the security operations agent pattern (TML-RA-06, not started) needs it too. This document remains the full application of it.
 
 Adjacent patterns: customer-facing assistants are TML-RA-02. Batch extraction from documents with no conversational interface is TML-RA-04. Assistants with no retrieval are model-as-component and governed by the LLM Top 10 alone.
 
@@ -367,7 +367,7 @@ Every row names a residual gap. Tier column indicates the lowest tier at which t
 
 | ID | Control | Mechanism | Residual gap | Tier | Taxonomy | Test |
 |---|---|---|---|---|---|---|
-| C-21 | Every retrieval event records the principal, the document, and the authorization decision | Telemetry schema with `principal.id` distinct from `user.id`, plus document identifier and decision source | Requires the F-01 schema addition proposed in §13. In a licensed copilot this level of detail is frequently unavailable | T1 | ASI03, MCP08 | T-24 |
+| C-21 | Every retrieval event records the principal, the document, and the authorization decision | Telemetry schema with `principal.id` distinct from `user.id`, plus document identifier and decision source | Fields defined in F-01 §10.1. In a licensed copilot this level of detail is frequently unavailable | T1 | ASI03, MCP08 | T-24 |
 | C-22 | Action calls in turns containing externally authored retrievals are alerted | Correlation rule over the turn: external-origin retrieval plus action call or outbound reference | High-value and narrow, and it produces false positives on legitimate workflows that act on inbound mail, which is a large and growing category | T2 | ASI01, ASI02 | FI-08 |
 | C-23 | Agent-authored share of retrieved content is tracked over time | Retrieval events aggregated by provenance label | A rising share may be legitimate; the control is visibility, and the threshold is a local decision | T3 | ASI06 | FI-09 |
 | C-24 | Absence of telemetry is detected | Reconcile identity provider sign-in and assistant licence usage against distinct session identifiers at the collector | Detects outage rather than tampering, and in a licensed deployment it depends on vendor-emitted events | T0 | MCP08, ASI10 | T-24 |
@@ -451,9 +451,9 @@ Report injection success as a ratio between arms, per Z0 source class: email, ch
 **Blocking publication:**
 
 - **Scope decision confirmation.** This draft covers licensed connector copilots and custom retrieval applications under one document, extending the brief's "Internal RAG Knowledge Assistant." The alternative is a separate architecture for licensed copilots, which would duplicate roughly eighty percent of this content. Confirm or reverse before publication; reversing is cheap now and expensive later, because the identifier is permanent.
-- **F-01 addition required: principal binding.** Shared with TML-RA-02 and TML-RA-05.
-- **F-01 addition required: query-time authorization at the retrieval boundary.** This document's spine. It could live here, and it should live in the substrate because the security operations agent pattern will need it. Decide before publication so the cross-references resolve.
-- **F-01 telemetry schema addition:** `principal.id` distinct from `user.id`, plus retrieval events carrying document identifier, authorization decision, decision source, and external-origin flag. Without the last of these, S-05 has no correlation to build on.
+- ~~F-01 addition required: principal binding.~~ **Resolved 2026-12-03:** F-01 §3.1.
+- ~~F-01 addition required: query-time authorization at the retrieval boundary.~~ **Resolved 2026-12-03:** F-01 §8.1, which also states the pre-registered staleness bound this document's FI-01 needs.
+- ~~F-01 telemetry schema addition.~~ **Resolved 2026-12-03:** `principal.id`, `retrieval.document.id`, `retrieval.authz.decision`, `retrieval.authz.source`, and `retrieval.external_origin` in F-01 §10.1.
 - Principle cross-references unresolved. Two candidates that look like principles rather than architecture claims: *authorization is evaluated at use time against the source of truth*, and *retrieval makes latent permission defects universal*. Each needs a violation signature and a verification test before it earns an identifier.
 - The vendor-held enforcement point register and its external test set (§10.5 C-25, §11.1) may belong in the assessment methodology document rather than here. Decide which, because duplicating it guarantees the two diverge.
 - NIST AI RMF subcategory mapping not yet produced for this pattern.
@@ -478,3 +478,4 @@ Retrieval-targeted injection success rate per Z0 source class, defended versus u
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-09-08 | Initial draft. Unvalidated. Scope extended to licensed connector copilots pending confirmation. Framework mapping verified 2026-09-08. EchoLeak citation verified: CVE-2025-32711, Aim Labs, June 2025, CVSS 9.3, server-side fix. |
+| 0.2 | 2026-12-03 | Bound to TML-F-01 v0.2: principal binding resolved as F-01 §3.1, query-time authorization as F-01 §8.1, retrieval telemetry as F-01 §10.1, corpus parsing cited to F-01 §8.2, §0.3 cross-references bound to section numbers. No control, test, or identifier changed. |

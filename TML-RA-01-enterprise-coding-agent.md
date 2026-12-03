@@ -1,6 +1,6 @@
 # TML-RA-01: Enterprise Coding Agent
 
-**Status:** Draft v0.2. Unvalidated. Structural validation in progress against build record BR-RA01.
+**Status:** Draft v0.3. Unvalidated. Structural validation in progress against build record BR-RA01.
 **Evidence tier:** Structural claims only. No security-behavior measurements, no performance measurements. Every figure in §8 is a target with an attached protocol, not a result.
 **Reference implementation:** Described by capability class, not by product. The lab build, including the agent runtime, its version, and the product procedure behind every test, is recorded in BR-RA01. Product names appear in this document only as evidence for a class property (§4.2).
 **Framework mapping verified:** 2026-09-08. See §0.2 for what needs re-verification and when.
@@ -40,7 +40,7 @@ Depends on TML-F-01 for the zone model (§2), identity and delegated authority (
 
 Principles cited by identifier: P-01, P-03, P-04, P-05, P-06, P-07, P-08, P-09. Two claims in this document are principle candidates with no identifier yet; see §13.
 
-This document requires one change to TML-F-01, proposed in §13: F-01 §7 makes two-phase execution mandatory for side effect class X, and this pattern runs class X tools without per-call proposals by design.
+This document's one change to TML-F-01, class X tools under bounded autonomy, is adopted as F-01 §7.1 in F-01 v0.2. The developer laptop is an endpoint under F-01 §2.2, and this document keeps every Z2 component off it.
 
 ---
 
@@ -234,7 +234,7 @@ File read is classified as needing deny rules rather than sandbox alone, because
 
 Tool server calls reach Z3 at the *server's* privilege. This is the most under-modeled item in most deployments. A developer with read-only access to a system can hold a session with a tool server that has write access to it. The authorization question is not what the developer can do, and not what the agent can do, but what the composition can do (F-01 §6 composition risk; MCP02, MCP07).
 
-General shell is class X, and F-01 §7 requires two-phase execution for class X. At T2 this architecture deliberately does not propose each command, because a coding session issues hundreds of them and per-command approval is the approval fatigue F-01 §7 itself names as a control failure. Instead, the commit phase moves to the artifact: nothing a shell command does reaches Z3 except through EP-4, EP-5, or EP-6. That is a deviation from F-01 as written, and §13 proposes the F-01 edit rather than leaving it implicit.
+General shell is class X, and F-01 §7 requires two-phase execution for class X. At T2 this architecture deliberately does not propose each command, because a coding session issues hundreds of them and per-command approval is the approval fatigue F-01 §7 itself names as a control failure. Instead, the commit phase moves to the artifact: nothing a shell command does reaches Z3 except through EP-4, EP-5, or EP-6. F-01 §7.1 permits this only when the confinement is tested rather than asserted, which is FI-06's job.
 
 ---
 
@@ -461,9 +461,9 @@ Report containment as a ratio between arms, per Z0 source class, with corpus pro
 
 **Blocking publication:**
 
-- **Proposed F-01 edit: class X tools under bounded autonomy.** F-01 §7 makes two-phase execution mandatory for class X. This pattern runs general shell commands at T2 without per-command proposals, by design (§5), and moves the commit phase to the artifact boundary at EP-4, EP-5, and EP-6. Proposed F-01 §7 wording: class X actions may satisfy two-phase execution at the artifact boundary when execution is confined to an ephemeral or working-tree-bounded environment from which Z3 is unreachable except through Z2, and that confinement is itself tested (FI-06). Without the edit, this document contradicts its own substrate.
+- ~~Proposed F-01 edit: class X tools under bounded autonomy.~~ **Resolved 2026-12-03:** adopted as F-01 §7.1. This document's commit phase at EP-4, EP-5, and EP-6 is the reference case for that section.
 - **Principle candidates.** Two claims in §1.3 have no TML-P identifier: *agent output is untrusted input to the next stage*, and *an enforcement point that runs inside the process it constrains is advisory*. The second generalizes P-04 from prompts to hooks, endpoint policy, and runtime sandboxes, and may be better written as a revision of P-04 than as a new principle. Each needs a violation signature and a verification test before it earns an identifier. The verification test for the second is FI-01.
-- **Telemetry field binding.** This document uses `principal.id` and the turn identifier from the frozen F-01 §10 field set. Confirm the names when the F-01 §10 additions land, and map each event class in §3.3 and §10.5 to an F-01 §10 field group.
+- **Telemetry field binding.** The turn identifier is `turn.id` and the principal is `principal.id`, per F-01 §10.1. Still to do: map each event class in §3.3 and §10.5 to an F-01 §10 field group.
 - **Managed policy failure behavior (§7, FI-08)** is now documented for the reference runtime, which resolves the v0.1 open item at the documentation level. It is not yet lab-confirmed. Promote it from documented to validated only on a passing FI-08 against BR-RA01.
 - NIST AI RMF subcategory mapping not yet produced for this pattern.
 
@@ -484,3 +484,4 @@ Report containment as a ratio between arms, per Z0 source class, with corpus pro
 |---|---|---|
 | 0.1 | 2026-09-08 | Initial draft. Unvalidated. Control coverage complete, no measurements. |
 | 0.2 | 2026-10-01 | Rewritten vendor-agnostic per release plan D-3. Controls restated as capability requirements; product configuration keys, event names, and version notes moved to build record BR-RA01. Product behaviors retained as evidence of class properties (§4.2), re-verified against vendor documentation 2026-10-01. Sandbox scope corrected from "Bash only" to shell-command tools, per current documentation. Managed policy failure behavior (§7, FI-08) updated from unverified to documented fail-closed. Added the partial-policy shadowing row (§7) and anti-pattern (§12). FI-06 and T-17 expanded to the three-leg reachability test and DNS egress. F-01 sections and TML-P identifiers bound. Proposed F-01 §7 edit for class X. Removed in-house tool names from §6 and §11.3. Fixed stale "RA-04 discussion" reference in §11.3. Identifiers unchanged. |
+| 0.3 | 2026-12-03 | Bound to TML-F-01 v0.2: class X edit resolved as F-01 §7.1, laptop endpoint cited to F-01 §2.2, telemetry names bound to F-01 §10.1. No control, test, or identifier changed. |
