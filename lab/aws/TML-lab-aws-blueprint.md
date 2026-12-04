@@ -447,7 +447,7 @@ Each cell is a separate root with its own state, so destroying RA-04 cannot touc
 - Zone separation is by security group only. Network ACLs as a second layer are not written; decide whether the structural tier needs them before the first run of record.
 - PF-04's in-container leg needs a probe image baked into the AMI (stage 2). Stage 1 checks the hop limit by configuration instead.
 - The detective rules assume EventBridge receives CloudTrail management events for the account. Confirm in the first session from the probe's `cloudtrail.describe` output, or set `enable_cloudtrail`.
-- The organization's SCPs are unknown (the lab account cannot read them). The probe discovers what they block; record every SCP denial here.
+- The organization's SCPs are unknown (the lab account cannot read them). **Probe run 2026-12-04, us-east-1: no SCP or IAM denial on any probed action.** A second region was usable too, and GPU launches, internet gateways, Elastic IPs, and metadata version 1 launches were all allowed. Nothing above the lab constrains it. The permissions boundary, the module refusals, and the detective rules in §3.2 are the only guardrails, and the operator's own mistakes are caught only after the fact. Two probes (flow logs, VPC endpoint) were inconclusive because their dry runs named a placeholder VPC; the probe now uses a real one. Whether an organization trail records the account, and whether threat detection is on (A-4), are not yet known; the probe now records both.
 - Brief §5 still lists the AWS-centric stack as a decision. This blueprint keeps AWS in a test infrastructure role, consistent with F-01 v0.2; the brief correction is already pending Travis's OK (F-01 §15).
 
 ---
