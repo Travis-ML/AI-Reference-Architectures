@@ -1,0 +1,17 @@
+# Terraform working state and plans. Plans and state contain the account ID (condition A-3).
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.plan.json
+crash.log
+# Real variable files contain the alert address and budget amount. Commit only *.tfvars.example.
+*.tfvars
+backend.hcl
+# Probe and preflight output contains the account ID and ARNs.
+probe/probe-results/
+scripts/out/
+foundation/lambda/*.zip
+# Lock files are generated on the operator machine with every platform that will run
+# Terraform (see README, stage 1) and then committed for the roots. Modules never carry one.
+modules/**/.terraform.lock.hcl

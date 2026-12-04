@@ -1,0 +1,5 @@
+region            = "us-east-1"
+availability_zone = "us-east-1a"
+arm               = "defended"
+build_record      = "BR-RA03-0.1"
+expires           = "2026-12-05T23:00:00Z"

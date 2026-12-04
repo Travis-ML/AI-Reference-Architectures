@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (gitignored) and fill in. Every value here is a choice
+# Travis makes, not a measurement. Record the chosen budget and retention in the
+# blueprint (§3.3, §3.4).
+region                  = "us-east-1"
+alert_email             = "you@example.com"
+evidence_retention_days = 365
+nightly_stop_cron       = "cron(0 21 * * ? *)"
+timezone                = "America/New_York"
+# budget_monthly_usd    = 0      # set to enable the budget and brake
+# anomaly_alert_usd     = 0      # set to enable anomaly alerts
+# enable_cloudtrail     = false

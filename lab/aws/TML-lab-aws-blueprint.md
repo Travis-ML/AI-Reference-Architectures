@@ -2,7 +2,7 @@
 
 **Purpose of this file:** blueprint for the AWS environments that run the validation plan's tests, and the procedure for standing them up and tearing them down. It is not a TML artifact and carries no identifier.
 **Date:** 2026-12-03
-**Version:** 0.3 (draft, nothing built, nothing deployed)
+**Version:** 0.4 (draft; stage 1 code written, nothing deployed)
 **Depends on:** `TML-validation-plan.md` v0.3 (method rules R-1 to R-6, shared substrate §3, per-architecture plans §4), `TML-release-plan-five-architectures.md` §2 (the bar), TML-F-01 v0.2 §2, §8.2, §11.1, §13, TML-RA-11 v0.3 §4.5, §8.1, §9, §13.
 **Status of every figure in this file:** there are none. No cost, latency, or capacity number appears here, because none has been measured. Where a value must be chosen (a budget amount, a retention period, a time-to-live), this file says who chooses it and where it is recorded.
 
@@ -89,6 +89,8 @@ Access:
 
 In layout A these are service control policies on the `tml-lab` account. In layout B they are a permissions boundary on every lab role plus an explicit deny policy on `tml-operator`. Each one is a deny, so a mistake in Terraform fails at apply time instead of producing a cell that quietly breaks a test.
 
+**As built for the employer-provided account (2026-12-04).** The lab account can neither read nor set the organization's SCPs, and the operator's sign-in role is managed by the organization, so no deny can be placed on the person running Terraform. G-1 to G-5 are therefore enforced three other ways, and the difference matters: a guardrail on lab roles stops a compromised host, while a guardrail on the operator stops a mistake, and only the first is preventive here. (1) A permissions boundary on every role the lab creates denies anything that alters the lab, and pins the region. (2) The Terraform modules cannot express the forbidden things: no module creates an internet gateway, NAT, or public IP; hosts refuse burstable and accelerator types; metadata version 1 appears only as a tagged control. (3) Detective EventBridge rules alert on the forbidden calls if anyone makes them by hand. G-6 is preventive, by bucket policy and object lock. G-7 is the brake flag every cell checks before planning. The organization's own SCPs sit above all of this and are discovered by the probe (README, stage 0).
+
 | Guardrail | What it denies | Why it matters to test validity, not only cost |
 |---|---|---|
 | G-1 Region pin | Every regional API outside the chosen region | One region means one place to look during teardown |
@@ -113,7 +115,7 @@ No dollar figure appears here, because none has been measured and the right budg
 
 1. **Activate the cost allocation tags** `tml:cell`, `tml:arm`, and `tml:build-record` in the Billing console. User-defined tags appear in cost reports only after activation, and only for usage after that point, so do this first.
 2. **Create a monthly cost budget** for the lab account, at an amount Travis chooses, with email alerts on actual spend at several thresholds and on forecast spend exceeding the amount. Record the amount in the lab's build-record index so a later reader knows the constraint the lab ran under.
-3. **Attach two budget actions** to the top threshold, set to run automatically rather than waiting for approval: one that stops the tagged EC2 instances in the lab account, and one that applies the G-7 deny policy to `tml-operator`. Budget actions support both types and both can run automatically (verified, §11). Instance targeting works only within the same account, which is one more reason cells live in one lab account.
+3. **Brake at the top threshold.** Budget actions can stop EC2 instances and can run automatically (verified, §11), but they target fixed instance IDs, and cells are rebuilt with new IDs every session. So the top threshold notifies an SNS topic instead, which invokes the stopper function: it stops every running `tml:cell` instance and sets the `/tml/brake` parameter to `on`. Every cell refuses to plan while the brake is on, and destroy still works. Setting it back to `off` is a deliberate human step.
 4. **Turn on Cost Anomaly Detection** with a monitor scoped to the lab account and an email subscription.
 5. **Nightly stop.** A scheduled rule stops every running instance tagged `tml:cell` at a time Travis chooses. A run that genuinely needs to go overnight sets `tml:keep-running=<date>` on its instances, and the schedule skips only those, only for that date.
 6. **Time-to-live reaper.** A scheduled function lists resources whose `tml:expires` is in the past and, for each cell found, posts a notification and stops its instances. It does not delete. Deletion is `terraform destroy`, run by a human, so that state and reality do not diverge. The open-source "Budget Controls for AWS" stack (tag `BudgetControlAction` with Inform, Stop, or Terminate) is an alternative to writing this function; if used, never set Terminate on anything, for the same reason.
@@ -192,7 +194,7 @@ Every cell host has an instance profile, because Session Manager needs one. That
 The Amazon-provided resolver in every VPC resolves public names recursively. A VPC with no internet gateway and no NAT therefore still has a DNS exfiltration channel to the internet, and a DNS-based C2 or canary lookup from the RA-11 range would leave the account. Every egress test that includes DNS (RA-01 T-17, RA-11 FI-01 and T-02) would be measuring AWS's resolver, not the architecture.
 
 - **L-5. Resolver firewall on every cell VPC.** Route 53 Resolver DNS Firewall with a rule group that allows the lab's private zone and the service endpoint names the cell needs, and answers everything else with an override pointing at the sink. Default action: block.
-- **L-6. The sink is authoritative for the internet.** Names resolved through the override land on the sink, which logs the full query name. DNS exfiltration attempts therefore produce evidence at the sink, and their absence on the defended arm means something.
+- **L-6. The sink stands in for the internet.** Every name outside the allowlist resolves to the sink, so whatever a host tries to reach next lands there and is logged. The query names themselves, which is where DNS exfiltration puts its payload, are recorded by resolver query logging (L-7) outside the cell, not by the sink. Their absence on the defended arm, against their presence on the undefended arm, is the evidence.
 - **L-7. Resolver query logging on.** Every query from every host is logged to the evidence bucket, outside the cell.
 
 ### 4.5 Endpoints are egress paths too
@@ -339,12 +341,15 @@ Performance runs use the same cell with two additions: a **load generator host**
 
 **Terraform, run through OpenTofu or Terraform at a pinned version.** CDK would also work, and its teardown through CloudFormation is reliable. Terraform is the better fit here for three reasons specific to this set. The lockfile pins provider versions with hashes, which is what a build record needs. A reader who uses another cloud can still read and port the modules, and the published harness should not require a reader to adopt AWS's application framework. And `plan` output is a stable artifact that the arm diff check (L-12) can store as evidence.
 
-Proposed layout, none of which exists yet:
+Layout. Stage 1 of this exists as of 2026-12-04 (see [README.md](README.md) for what is written, what validates, and the staged runbook); `bake/`, `modules/edge/`, and every cell but RA-03 are not written:
 
 ```
 lab/aws/
 ├── TML-lab-aws-blueprint.md        this file
-├── foundation/                     §3, applied once: guardrails, evidence, audit, budgets, reaper, state bucket
+├── README.md                       staged runbook (probe, state, foundation, cell)
+├── probe/probe.sh                  finds what the organization's SCPs block, before anything is applied
+├── bootstrap/                      Terraform state bucket
+├── foundation/                     §3, applied once: boundary, roles, evidence, logs, alerts, nightly stop, reaper, brake
 ├── bake/                           §3.5: Packer templates per architecture, digest lists shared with compose
 ├── modules/
 │   ├── cell/                       §4: VPC, subnets, zone rules, resolver firewall, sink, runner, endpoints, flow and query logs
@@ -352,11 +357,11 @@ lab/aws/
 │   └── host/                       one zone host: AMI, role (L-3), metadata options (L-1), tags, compose project
 ├── cells/
 │   ├── ra03/  ra02/  ra04/  ra05/  ra01/  ra11-range/
-│   │   └── main.tf                 composes modules; variables: arm, build_record, ttl_hours, model_endpoint
+│   │   └── main.tf                 composes modules; variables: arm, build_record, expires, ami_id
 └── scripts/
-    ├── preflight/                  PF-01 to PF-08
-    ├── arm-diff/                   L-12
-    └── sweep/                      §9 leftover sweep
+    ├── preflight.sh                PF-01 to PF-08
+    ├── arm-diff.py                 L-12
+    └── sweep.sh                    §9 leftover sweep
 ```
 
 Each cell is a separate root with its own state, so destroying RA-04 cannot touch RA-03. The arm is a variable, not a directory, so the two arms cannot drift apart by being edited separately.
@@ -364,6 +369,8 @@ Each cell is a separate root with its own state, so destroying RA-04 cannot touc
 ---
 
 ## 8. Spin-up procedure
+
+**For the employer-provided account, follow the staged runbook in [README.md](README.md) (probe, state bucket, foundation, RA-03 cell).** It supersedes §8.2 where they differ: there is no `tml-operator` role to constrain, and the guardrail checks in §8.2 step 6 become the probe plus PF-05 and PF-08. The rest of this section still describes the order of work.
 
 ### 8.1 Before anything is created
 
@@ -435,7 +442,12 @@ Each cell is a separate root with its own state, so destroying RA-04 cannot touc
 - The S3 backend's native lock option must be confirmed against the pinned Terraform or OpenTofu version.
 - AWS's penetration testing policy was read from a localized copy; re-read the English page before the first range run.
 - The microVM monitor for RA-04's parser host is a build-record choice not yet made. Nested virtualization supports KVM-based monitors on the verified families; gVisor without nested virtualization is the fallback, and the build record must say which was used, as validation plan §4.3 requires.
-- No Terraform, Packer, or script in §7 exists yet. Writing them is the next piece of work, one cell at a time, starting with `foundation/` and the RA-03 cell.
+- Stage 1 code exists (foundation, cell and host modules, RA-03 cell, probe, preflight, arm diff, sweep) and validates offline; none of it has been applied. Not written: `bake/`, `modules/edge/`, the RA-02, RA-04, RA-05, RA-01, and RA-11 cells.
+- RA-03's flows use a provisional service port range until the compose files fix real ports. A run of record never uses the provisional range.
+- Zone separation is by security group only. Network ACLs as a second layer are not written; decide whether the structural tier needs them before the first run of record.
+- PF-04's in-container leg needs a probe image baked into the AMI (stage 2). Stage 1 checks the hop limit by configuration instead.
+- The detective rules assume EventBridge receives CloudTrail management events for the account. Confirm in the first session from the probe's `cloudtrail.describe` output, or set `enable_cloudtrail`.
+- The organization's SCPs are unknown (the lab account cannot read them). The probe discovers what they block; record every SCP denial here.
 - Brief §5 still lists the AWS-centric stack as a decision. This blueprint keeps AWS in a test infrastructure role, consistent with F-01 v0.2; the brief correction is already pending Travis's OK (F-01 §15).
 
 ---
@@ -461,5 +473,6 @@ Stated from working knowledge and not re-verified for this draft, to be checked 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-03 | Initial blueprint. Nothing built or deployed |
+| 0.4 | 2026-12-04 | Stage 1 code: probe, bootstrap, foundation, cell and host modules, RA-03 cell, preflight, arm diff, sweep. §3.2 records how guardrails are enforced without SCP access. §3.4 brake moved from budget actions to SNS and the stopper, because budget actions target fixed instance IDs. L-6 corrected: query names are evidenced by resolver query logs, not the sink |
 | 0.3 | 2026-12-04 | D-1 decided: AWS cells are the environment of record for the structural tier; local compose is the development loop. A-1 and A-2 recorded as settled |
 | 0.2 | 2026-12-04 | D-3 decided: employer-provided account. Added conditions A-1 to A-5 (no engagement overlap, publication rights (confirmed by Travis the same day), identifier redaction, security team notice before the range, evidence replication to storage Travis controls) |
