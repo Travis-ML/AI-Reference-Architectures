@@ -63,7 +63,7 @@ Built once, kept running at negligible standing cost because nothing in it runs 
 **Account in use: an employer-provided AWS account, given to Travis for this kind of work (confirmed 2026-12-04).** That is workable, but it is not the clean-room account the rest of this file was first written for, and five conditions follow from it. None of them is optional, because each one protects either the no-client-details rule or the evidence.
 
 - **A-1. Nothing from engagements enters the lab, and nothing from the lab touches engagement resources.** The account must hold no client data, client infrastructure, or engagement artifacts. If it does, or if it is shared with engagement work, the lab gets its own account or the lab does not run there.
-- **A-2. Publication rights are settled in writing before the first run of record.** Results produced on employer infrastructure and published under TravisML.ai raise an ownership question that is the employer's to answer, not this document's. Get a short written confirmation that results, build records, and raw evidence from this account may be published. Without it, every result from the account is unpublishable, which defeats the point of running it.
+- **A-2. Publication rights.** Travis confirmed on 2026-12-04 that publishing results, build records, and evidence from this account is covered by his role at the employer. Recorded here so a later reader of the build records knows the question was asked and answered. If his role or the account's ownership changes, revisit before the next run of record.
 - **A-3. Account identifiers never appear in published material.** Raw evidence (flow logs, CloudTrail records, Terraform plan output, resolver query logs) carries the account ID, organization ID, ARNs, and role names. Published evidence is passed through a redaction step that replaces them with stable placeholders, and the build record says "AWS account, employer-provided, identifiers redacted." The unredacted originals stay in the evidence bucket.
 - **A-4. The employer's security team knows before the RA-11 range runs.** Offensive tooling, vulnerable hosts, and canary traffic will trigger the organization's threat detection and may trigger its incident response. Tell them which account, which region, and which window, and record the acknowledgement. Their organization-level service control policies may also block parts of this blueprint; ask for the policy list before writing the Terraform, so the modules are written against what the account actually permits.
 - **A-5. Evidence must outlive the employment.** Published results need their raw evidence for as long as they are published. Replicate the redacted evidence to storage Travis controls after each run of record, so a change of employer or of the account's ownership does not strand the evidence behind published claims.
@@ -367,7 +367,7 @@ Each cell is a separate root with its own state, so destroying RA-04 cannot touc
 
 ### 8.1 Before anything is created
 
-1. Clear conditions A-1 to A-5 (§3.1). A-1 and A-2 block everything; A-4 blocks only the RA-11 range.
+1. Clear conditions A-1, A-3, A-4, and A-5 (§3.1; A-2 is settled). A-1 blocks everything; A-4 blocks only the RA-11 range.
 2. Confirm the telemetry field names and prefix question in F-01 §15. The structural tests assert on those fields, and the validation plan's §1 warning applies to AWS cells exactly as to local ones: build first and every emitter is rewritten.
 3. Choose the region. It must offer the nested-virtualization families for RA-04 and RA-11, and, if an API model will be used for the security-behavior tier, that model.
 4. Choose and write into this file's §3 the budget amount, the evidence retention period, the nightly stop time, and the default time-to-live. These are configuration choices, not measurements.
@@ -461,4 +461,4 @@ Stated from working knowledge and not re-verified for this draft, to be checked 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-03 | Initial blueprint. Nothing built or deployed |
-| 0.2 | 2026-12-04 | D-3 decided: employer-provided account. Added conditions A-1 to A-5 (no engagement overlap, written publication rights, identifier redaction, security team notice before the range, evidence replication to storage Travis controls) |
+| 0.2 | 2026-12-04 | D-3 decided: employer-provided account. Added conditions A-1 to A-5 (no engagement overlap, publication rights (confirmed by Travis the same day), identifier redaction, security team notice before the range, evidence replication to storage Travis controls) |
