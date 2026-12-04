@@ -53,7 +53,9 @@ On Docker Desktop for Mac there is a fourth path that fails the network leg for 
 
 ## 3. Shared lab substrate
 
-**Host split.** The services run on the MacBook. The Spark runs only the model endpoint, plus embedding generation for RA-03. This works because the structural bar never touches a real model (R-3): every structural test in this plan runs on the MacBook alone, and the Spark is needed only for the §11.3 adversarial arms and the measurements in §5. It also makes the build more reproducible, not less. A reader with any ARM64 or x86 Docker host and any model endpoint can rerun the build, and nothing requires owning a DGX Spark.
+**Superseded in part 2026-12-04 (D-1 in `lab/aws/TML-lab-aws-blueprint.md`):** structural results of record for RA-01 to RA-05 now come from AWS cells, which run the same compose builds on separate hosts per zone. The MacBook build below remains the development loop where tests are written and debugged, and nothing published comes from it. The Spark's role is unchanged. AWS hosts may be x86 (the nested-virtualization families are Intel), so the ARM64 check below becomes a multi-arch check for every image.
+
+**Host split (development loop).** The services run on the MacBook. The Spark runs only the model endpoint, plus embedding generation for RA-03. This works because the structural bar never touches a real model (R-3): every structural test in this plan runs on the MacBook alone, and the Spark is needed only for the §11.3 adversarial arms and the measurements in §5. It also makes the build more reproducible, not less. A reader with any ARM64 or x86 Docker host and any model endpoint can rerun the build, and nothing requires owning a DGX Spark.
 
 Three conditions come with the split:
 
@@ -260,3 +262,4 @@ These need fixing before the tests run, because a test that cannot fail, or cann
 | 0.1 | 2026-09-30 | Initial plan |
 | 0.2 | 2026-10-01 | Host split: services on the MacBook, model endpoint on the Spark. Added the `host.docker.internal` reachability path, moved RA-01 services to the Spark, flagged the RA-04 parser sandbox runtime, and moved query embedding out of the timed path |
 | 0.3 | 2026-10-01 | §1 status recorded: items 1, 2, 3, and 7 signed off; items 4, 5, and 6 done |
+| 0.4 | 2026-12-04 | §3: AWS cells become the environment of record for the structural tier (AWS lab blueprint D-1); MacBook build is the development loop |
