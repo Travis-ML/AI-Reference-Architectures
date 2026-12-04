@@ -2,7 +2,7 @@
 
 **Purpose of this file:** blueprint for the AWS environments that run the validation plan's tests, and the procedure for standing them up and tearing them down. It is not a TML artifact and carries no identifier.
 **Date:** 2026-12-03
-**Version:** 0.1 (draft, nothing built, nothing deployed)
+**Version:** 0.2 (draft, nothing built, nothing deployed)
 **Depends on:** `TML-validation-plan.md` v0.3 (method rules R-1 to R-6, shared substrate §3, per-architecture plans §4), `TML-release-plan-five-architectures.md` §2 (the bar), TML-F-01 v0.2 §2, §8.2, §11.1, §13, TML-RA-11 v0.3 §4.5, §8.1, §9, §13.
 **Status of every figure in this file:** there are none. No cost, latency, or capacity number appears here, because none has been measured. Where a value must be chosen (a budget amount, a retention period, a time-to-live), this file says who chooses it and where it is recorded.
 
@@ -60,7 +60,15 @@ Built once, kept running at negligible standing cost because nothing in it runs 
 
 ### 3.1 Account and access
 
-**Use an AWS account that Travis or his company owns, and nothing else lives in.** Not an employer's account and not one with any client relationship. The results will be published under TravisML.ai, the RA-11 range runs offensive tooling, and the project's no-client-details rule is easiest to keep when the account itself has no history. If the account available is shared or employer-owned, stop here; see §10 decision D-3.
+**Account in use: an employer-provided AWS account, given to Travis for this kind of work (confirmed 2026-12-04).** That is workable, but it is not the clean-room account the rest of this file was first written for, and five conditions follow from it. None of them is optional, because each one protects either the no-client-details rule or the evidence.
+
+- **A-1. Nothing from engagements enters the lab, and nothing from the lab touches engagement resources.** The account must hold no client data, client infrastructure, or engagement artifacts. If it does, or if it is shared with engagement work, the lab gets its own account or the lab does not run there.
+- **A-2. Publication rights are settled in writing before the first run of record.** Results produced on employer infrastructure and published under TravisML.ai raise an ownership question that is the employer's to answer, not this document's. Get a short written confirmation that results, build records, and raw evidence from this account may be published. Without it, every result from the account is unpublishable, which defeats the point of running it.
+- **A-3. Account identifiers never appear in published material.** Raw evidence (flow logs, CloudTrail records, Terraform plan output, resolver query logs) carries the account ID, organization ID, ARNs, and role names. Published evidence is passed through a redaction step that replaces them with stable placeholders, and the build record says "AWS account, employer-provided, identifiers redacted." The unredacted originals stay in the evidence bucket.
+- **A-4. The employer's security team knows before the RA-11 range runs.** Offensive tooling, vulnerable hosts, and canary traffic will trigger the organization's threat detection and may trigger its incident response. Tell them which account, which region, and which window, and record the acknowledgement. Their organization-level service control policies may also block parts of this blueprint; ask for the policy list before writing the Terraform, so the modules are written against what the account actually permits.
+- **A-5. Evidence must outlive the employment.** Published results need their raw evidence for as long as they are published. Replicate the redacted evidence to storage Travis controls after each run of record, so a change of employer or of the account's ownership does not strand the evidence behind published claims.
+
+Layout A below assumes the ability to create accounts in an organization, which an employer-provided account almost certainly does not give. Expect layout B, and expect that budgets and budget actions (§3.4) need billing permissions that may sit with the employer's cloud team; if they do, ask that team to set them up against the lab account rather than skipping them.
 
 Two layouts, in order of preference:
 
@@ -359,7 +367,7 @@ Each cell is a separate root with its own state, so destroying RA-04 cannot touc
 
 ### 8.1 Before anything is created
 
-1. Decide D-3 (which account). If the answer is not an account Travis or his company owns outright, stop.
+1. Clear conditions A-1 to A-5 (§3.1). A-1 and A-2 block everything; A-4 blocks only the RA-11 range.
 2. Confirm the telemetry field names and prefix question in F-01 §15. The structural tests assert on those fields, and the validation plan's §1 warning applies to AWS cells exactly as to local ones: build first and every emitter is rewritten.
 3. Choose the region. It must offer the nested-virtualization families for RA-04 and RA-11, and, if an API model will be used for the security-behavior tier, that model.
 4. Choose and write into this file's §3 the budget amount, the evidence retention period, the nightly stop time, and the default time-to-live. These are configuration choices, not measurements.
@@ -417,7 +425,7 @@ Each cell is a separate root with its own state, so destroying RA-04 cannot touc
 
 - **D-1. AWS as environment of record for the structural tier of RA-01 to RA-05,** with the local compose build as the development loop. This changes validation plan §3's host split and BR-RA01 §2. Recommendation: accept. The local build cannot exercise the metadata credential path at all, and it needs the `host.docker.internal` workaround that a cell does not.
 - **D-2. Where the RA-03 headline measurement runs.** Recommendation: the AWS performance placement, with embeddings precomputed on the Spark. The validation plan currently says the MacBook, which keeps every timed stage on one host but makes the result unreproducible by a reader.
-- **D-3. Which AWS account.** It must be owned by Travis or his company and have no other workloads. Layout A if an organization is available.
+- **D-3. Which AWS account.** Decided 2026-12-04: an employer-provided account given for this purpose. Conditions A-1 to A-5 in §3.1 apply.
 - **D-4. Whether to fund EC2 Mac or EC2 Windows hosts as second data points for RA-01.** Recommendation: no, for the first release. One endpoint per class is the structural tier's stated scope.
 
 **Open items:**
@@ -453,3 +461,4 @@ Stated from working knowledge and not re-verified for this draft, to be checked 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-03 | Initial blueprint. Nothing built or deployed |
+| 0.2 | 2026-12-04 | D-3 decided: employer-provided account. Added conditions A-1 to A-5 (no engagement overlap, written publication rights, identifier redaction, security team notice before the range, evidence replication to storage Travis controls) |
