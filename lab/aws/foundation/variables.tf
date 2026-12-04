@@ -65,6 +65,6 @@ variable "anomaly_alert_usd" {
 
 variable "enable_cloudtrail" {
   type        = bool
-  description = "Create an account trail into the logs bucket. Leave false if the organization trail already records this account (probe: cloudtrail.describe)."
-  default     = false
+  description = "Create the lab's own write-only trail into the logs bucket. True for the employer-provided account: the organization trail records the account but the lab cannot read it, so it is no use as evidence."
+  default     = true
 }

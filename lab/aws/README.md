@@ -48,7 +48,7 @@ Read the summary. Before going further, every `scp-deny` or `iam-deny` on these 
 | `ec2.create-igw`, `ec2.allocate-eip` | Only the bake and edge VPCs need these. Cells do not |
 | `ec2.run.gpu` | Expected and welcome |
 
-Also read `cloudtrail.describe`: if an organization trail covers the account, leave `enable_cloudtrail = false`. And `guardduty.detectors`: if detection is on, condition A-4 (tell the security team before the RA-11 range) is live.
+Also read `cloudtrail.describe` and `guardduty.detectors`. For the current account (2026-12-04): an organization trail records it but the lab cannot read that trail, so `enable_cloudtrail` defaults to true and the lab keeps its own write-only trail as evidence; GuardDuty is off.
 
 Probe output contains the account ID. It is gitignored. Redact before pasting it anywhere (A-3).
 
@@ -78,7 +78,16 @@ terraform plan -out f.tfplan
 terraform apply f.tfplan
 ```
 
-Confirm the SNS subscription email. The guardrail checks that need a running host (the stopper actually stopping something, the evidence bucket refusing a delete from the runner role) happen in stage 3.
+Confirm the SNS subscription email. Then confirm the detective rules actually fire, because they depend on EventBridge receiving CloudTrail events for the account, which has not been verified:
+
+```
+igw=$(aws ec2 create-internet-gateway --query InternetGateway.InternetGatewayId --output text)
+aws ec2 delete-internet-gateway --internet-gateway-id "$igw"
+```
+
+An alert email for `CreateInternetGateway` should arrive within a few minutes. The gateway is never attached and is deleted at once. If no email arrives, the detective layer is not working, and that is recorded in the blueprint's open items before going further.
+
+The guardrail checks that need a running host (the stopper actually stopping something, the evidence bucket refusing a delete from the runner role) happen in stage 3.
 
 If an apply fails with an explicit SCP deny, the error names the action. Comment out or disable that resource, apply the rest, and record the denied action in the blueprint's open items.
 
