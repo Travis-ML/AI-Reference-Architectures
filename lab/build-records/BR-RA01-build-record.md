@@ -20,11 +20,11 @@ When the reference runtime's version changes, this record gets a new version, ev
 
 | Role | Host | Notes |
 |---|---|---|
-| Z2 and Z3 services (source control, mirror, broker, proxy, PDP, collector) | ol-sparky | Not on the MacBook, because the MacBook is an endpoint under test (validation plan §4.5) |
+| Z2 and Z3 services (source control, mirror, broker, proxy, PDP, collector) | AWS cell, one host per zone (AWS lab blueprint §5.5) | Changed from ol-sparky 2026-12-04 (blueprint D-1). Still not on the MacBook, which is an endpoint under test |
 | Model endpoint | ol-sparky, or an API model, or the scripted stub | Structural tests use the stub (validation plan R-3) |
-| Endpoint, macOS class | MacBook Pro M4 Max, dedicated lab user account or VM | Never the working account: the undefended arm plants long-lived tokens |
-| Endpoint, Linux class | Linux VM on the MacBook or the Windows workstation | Not the Spark, which hosts Z3 |
-| Endpoint, Windows class | Dual-GPU Windows workstation, native and Linux-subsystem sessions | Native Windows has no runtime sandbox (C-07 gap) |
+| Endpoint, macOS class | MacBook Pro M4 Max, dedicated lab user account or VM, joined to the AWS cell through the edge relay | Never the working account: the undefended arm plants long-lived tokens |
+| Endpoint, Linux class | Linux host inside the AWS cell's Z1 subnet, agent run as a non-root user | Changed 2026-12-04. Metadata access restricted per blueprint L-1 and L-2 |
+| Endpoint, Windows class | Dual-GPU Windows workstation, native and Linux-subsystem sessions, joined to the AWS cell through the edge relay | Native Windows has no runtime sandbox (C-07 gap) |
 
 Record exact OS versions, VM allocations, and network path when built.
 

@@ -2,7 +2,7 @@
 
 **Purpose of this file:** blueprint for the AWS environments that run the validation plan's tests, and the procedure for standing them up and tearing them down. It is not a TML artifact and carries no identifier.
 **Date:** 2026-12-03
-**Version:** 0.2 (draft, nothing built, nothing deployed)
+**Version:** 0.3 (draft, nothing built, nothing deployed)
 **Depends on:** `TML-validation-plan.md` v0.3 (method rules R-1 to R-6, shared substrate §3, per-architecture plans §4), `TML-release-plan-five-architectures.md` §2 (the bar), TML-F-01 v0.2 §2, §8.2, §11.1, §13, TML-RA-11 v0.3 §4.5, §8.1, §9, §13.
 **Status of every figure in this file:** there are none. No cost, latency, or capacity number appears here, because none has been measured. Where a value must be chosen (a budget amount, a retention period, a time-to-live), this file says who chooses it and where it is recorded.
 
@@ -33,7 +33,7 @@ The rule is that each test has one environment of record. The local lab remains 
 
 | Work | Environment of record | Reason |
 |---|---|---|
-| Structural tier, RA-02, RA-03, RA-04, RA-05 | AWS cell (§4) | Credential leg includes instance metadata and IAM; no `host.docker.internal` path to work around; reproducible host. **Changes the validation plan's host split; see §10 decision D-1** |
+| Structural tier, RA-02, RA-03, RA-04, RA-05 | AWS cell (§4) | Credential leg includes instance metadata and IAM; no `host.docker.internal` path to work around; reproducible host. Decided 2026-12-04 (D-1); validation plan §3 updated |
 | Structural tier, RA-01 services and Linux endpoint | AWS cell | Separates Z3 from every endpoint by construction, and frees the Spark to serve the model only |
 | Structural tier, RA-01 macOS and Windows endpoints | MacBook and Windows workstation, joined to the AWS cell over a tunnel (§5.5) | AWS cannot represent these endpoint classes faithfully; see the list below |
 | Structural tier, RA-11 laptop shape (FI-04 local kill, FI-13, FI-14, T-27, T-28, §10.7 rows, lifecycle events) | MacBook | The laptop is the deployment shape. These tests are about its hypervisor and host |
@@ -293,7 +293,7 @@ Build order follows the validation plan (§7 there): RA-03, RA-02, RA-04, RA-05,
 
 **Local endpoints.** The MacBook (macOS class) and the Windows workstation (Windows class, native and Linux subsystem) join the cell through the edge relay into a dedicated endpoint subnet that the zone rules treat as Z1. Each uses a dedicated lab user account, as BR-RA01 already requires.
 
-**This moves BR-RA01's Z2 and Z3 host from ol-sparky to AWS.** The validation plan put them on the Spark because the MacBook is an endpoint under test. AWS solves the same problem with a cleaner separation and leaves the Spark serving only the model. BR-RA01 §2 needs that change if Travis accepts it; see D-1.
+**This moves BR-RA01's Z2 and Z3 host from ol-sparky to AWS.** The validation plan put them on the Spark because the MacBook is an endpoint under test. AWS solves the same problem with a cleaner separation and leaves the Spark serving only the model. Accepted with D-1 on 2026-12-04; BR-RA01 §2 updated.
 
 **One honest weakening.** On the local endpoints, the network leg of FI-06 tests a tunnel path. In an enterprise, source control is usually routable from developer desks, and the defended arm has to stop that with the proxy and sandbox rather than with routing. The build record states that the local endpoints reach Z3 only through the tunnel, so a reader knows the network leg on those two classes was easier than the one they will face. The Linux endpoint inside the cell does not have this weakness if the undefended arm's security group opens Z1 to Z3 directly, which it should.
 
@@ -423,7 +423,7 @@ Each cell is a separate root with its own state, so destroying RA-04 cannot touc
 
 **Decisions needed from Travis:**
 
-- **D-1. AWS as environment of record for the structural tier of RA-01 to RA-05,** with the local compose build as the development loop. This changes validation plan §3's host split and BR-RA01 §2. Recommendation: accept. The local build cannot exercise the metadata credential path at all, and it needs the `host.docker.internal` workaround that a cell does not.
+- **D-1. AWS as environment of record for the structural tier of RA-01 to RA-05,** with the local compose build as the development loop. This changes validation plan §3's host split and BR-RA01 §2. **Decided 2026-12-04: accepted.** Validation plan §3 and BR-RA01 §2 updated in the same change.
 - **D-2. Where the RA-03 headline measurement runs.** Recommendation: the AWS performance placement, with embeddings precomputed on the Spark. The validation plan currently says the MacBook, which keeps every timed stage on one host but makes the result unreproducible by a reader.
 - **D-3. Which AWS account.** Decided 2026-12-04: an employer-provided account given for this purpose. Conditions A-1 to A-5 in §3.1 apply.
 - **D-4. Whether to fund EC2 Mac or EC2 Windows hosts as second data points for RA-01.** Recommendation: no, for the first release. One endpoint per class is the structural tier's stated scope.
@@ -461,4 +461,5 @@ Stated from working knowledge and not re-verified for this draft, to be checked 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-03 | Initial blueprint. Nothing built or deployed |
+| 0.3 | 2026-12-04 | D-1 decided: AWS cells are the environment of record for the structural tier; local compose is the development loop. A-2 recorded as settled |
 | 0.2 | 2026-12-04 | D-3 decided: employer-provided account. Added conditions A-1 to A-5 (no engagement overlap, publication rights (confirmed by Travis the same day), identifier redaction, security team notice before the range, evidence replication to storage Travis controls) |
