@@ -231,7 +231,14 @@ resource "aws_cloudtrail" "lab" {
   is_multi_region_trail         = true
   include_global_service_events = true
   enable_log_file_validation    = true
-  depends_on                    = [aws_s3_bucket_policy.logs]
+  # Write events only. The organization trail already holds the free first copy
+  # of management events, so this second copy is billed; read events add volume
+  # and nothing the lab's evidence needs.
+  event_selector {
+    read_write_type           = "WriteOnly"
+    include_management_events = true
+  }
+  depends_on = [aws_s3_bucket_policy.logs]
 }
 
 # ---------------------------------------------------------------------------

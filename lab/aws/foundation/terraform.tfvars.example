@@ -8,4 +8,4 @@ nightly_stop_cron       = "cron(0 21 * * ? *)"
 timezone                = "America/New_York"
 # budget_monthly_usd    = 0      # set to enable the budget and brake
 # anomaly_alert_usd     = 0      # set to enable anomaly alerts
-# enable_cloudtrail     = false
+# enable_cloudtrail     = true   # the org trail exists but the lab cannot read it
