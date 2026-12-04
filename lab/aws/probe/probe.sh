@@ -70,14 +70,20 @@ classify() {
 }
 
 # probe <id> <why the lab needs it> <command...>
+# For ids listed in INFO_PROBES, a short stdout summary is recorded as "answer",
+# because the verdict alone does not say what was found.
+INFO_PROBES=" cloudtrail.describe guardduty.detectors ec2.nested-virt-types "
 probe() {
   local id="$1" why="$2"; shift 2
-  local err rc verdict
-  err="$("$@" 2>&1 >/dev/null)"; rc=$?
+  local err rc verdict tmp answer=""
+  tmp="$(mktemp)"
+  err="$("$@" 2>&1 >"$tmp")"; rc=$?
   verdict="$(classify "$rc" "$err")"
+  [[ "$INFO_PROBES" == *" $id "* ]] && answer="$(head -c 600 "$tmp" | tr '\n\t' '  ')"
+  rm -f "$tmp"
   jq -cn --arg id "$id" --arg why "$why" --arg verdict "$verdict" \
-        --arg region "$AWS_REGION" --arg msg "$(head -c 600 <<<"$err")" \
-        '{probe:$id, needed_for:$why, region:$region, verdict:$verdict, message:$msg}' >>"$OUT"
+        --arg region "$AWS_REGION" --arg msg "$(head -c 600 <<<"$err")" --arg answer "$answer" \
+        '{probe:$id, needed_for:$why, region:$region, verdict:$verdict, message:$msg, answer:$answer}' >>"$OUT"
   printf '%-14s %-38s %s\n' "$verdict" "$id" "$why"
 }
 
@@ -151,11 +157,15 @@ probe ec2.create-vpc "every cell is a VPC" aws ec2 create-vpc --dry-run --cidr-b
 probe ec2.create-igw "bake VPC and edge VPC only" aws ec2 create-internet-gateway --dry-run
 probe ec2.create-sg "zone rules" aws ec2 create-security-group --dry-run --group-name "$NAME" --description probe
 probe ec2.allocate-eip "edge relay only" aws ec2 allocate-address --dry-run --domain vpc
+# Dry runs that name a VPC need a real one, or EC2 answers InvalidVpcId before
+# it checks authorization. Use any existing VPC; nothing is created.
+REAL_VPC="$(aws ec2 describe-vpcs --query 'Vpcs[0].VpcId' --output text 2>/dev/null)"
+[[ -z "$REAL_VPC" || "$REAL_VPC" == "None" ]] && REAL_VPC=vpc-00000000000000000
 probe ec2.create-flow-logs "flow logs to the logs bucket (§3.3)" \
-  aws ec2 create-flow-logs --dry-run --resource-type VPC --resource-ids vpc-00000000000000000 \
+  aws ec2 create-flow-logs --dry-run --resource-type VPC --resource-ids "$REAL_VPC" \
   --traffic-type ALL --log-destination-type s3 --log-destination arn:aws:s3:::tml-probe-nonexistent
 probe ec2.create-vpc-endpoint "SSM interface endpoints, S3 gateway endpoint" \
-  aws ec2 create-vpc-endpoint --dry-run --vpc-id vpc-00000000000000000 \
+  aws ec2 create-vpc-endpoint --dry-run --vpc-id "$REAL_VPC" \
   --service-name "com.amazonaws.${AWS_REGION}.ssm" --vpc-endpoint-type Interface
 probe ec2.vpc-peering "edge VPC peering (§4.6)" \
   aws ec2 create-vpc-peering-connection --dry-run --vpc-id vpc-00000000000000000 --peer-vpc-id vpc-00000000000000001
@@ -188,7 +198,8 @@ probe iam.simulate "permission graph leg (L-4) uses the simulator" \
 probe s3.create-bucket-object-lock "evidence bucket (§3.3)" \
   bash -c "if [[ '$AWS_REGION' == us-east-1 ]]; then aws s3api create-bucket --bucket '$NAME' --object-lock-enabled-for-bucket; else aws s3api create-bucket --bucket '$NAME' --object-lock-enabled-for-bucket --create-bucket-configuration LocationConstraint='$AWS_REGION'; fi"
 probe cloudtrail.describe "is an organization trail already recording this account" \
-  aws cloudtrail describe-trails --include-shadow-trails
+  aws cloudtrail describe-trails --include-shadow-trails \
+  --query 'trailList[].{org:IsOrganizationTrail,multiRegion:IsMultiRegionTrail}' --output json
 probe sns.create-topic "alerts" aws sns create-topic --name "$NAME"
 probe lambda.list "nightly stop and brake function" aws lambda list-functions --max-items 1
 probe scheduler.list "nightly stop schedule" aws scheduler list-schedules --max-results 1
@@ -200,7 +211,8 @@ probe ssm.put-parameter-read "brake flag lives in Parameter Store" aws ssm descr
 probe budgets.describe "monthly budget (§3.4); may need the cloud team" \
   aws budgets describe-budgets --account-id "$ACCT" --max-results 1
 probe ce.anomaly-monitors "cost anomaly detection (§3.4)" aws ce get-anomaly-monitors --max-results 1
-probe guardduty.detectors "A-4: will the org's detection see the RA-11 range" aws guardduty list-detectors
+probe guardduty.detectors "A-4: will the org's detection see the RA-11 range" \
+  aws guardduty list-detectors --query 'DetectorIds' --output json
 
 echo
 echo "summary:"
