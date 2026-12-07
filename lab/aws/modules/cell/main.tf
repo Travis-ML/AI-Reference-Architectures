@@ -306,6 +306,12 @@ resource "aws_route53_resolver_firewall_rule" "allow" {
   firewall_domain_list_id = aws_route53_resolver_firewall_domain_list.allow.id
   action                  = "ALLOW"
   priority                = 100
+  # S3 bucket names answer with a CNAME to an AWS-internal name (s3-r-w.<region>...)
+  # that is not on the list. By default the firewall inspects every name in the
+  # chain, so the allowed bucket name was sunk at its CNAME and the runner's
+  # evidence upload reached the sink instead of S3 (first preflight, PF-08). An
+  # allowed name's chain is trusted instead; the allowlist decides the first name.
+  firewall_domain_redirection_action = "TRUST_REDIRECTION_DOMAIN"
 }
 
 resource "aws_route53_resolver_firewall_rule" "sink" {

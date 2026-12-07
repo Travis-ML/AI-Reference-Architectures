@@ -98,12 +98,15 @@ for role in $ROLES; do
   if [[ "$got" == "$SINK_IP" ]]; then result PF-02 "$role" pass "$name -> sink"; else result PF-02 "$role" fail "$name -> '$got' (sink $SINK_IP)"; fi
 done
 
-# PF-03: sink positive control. From a host with a sink flow (z2's proxy position),
-# send a canary; the sink must record it.
-src="$(role_in_zone z0)"; [[ -n "$src" ]] || src="$(role_in_zone z2)"
+# PF-03: sink positive control. Send a canary to a random public name from a host
+# that can reach the sink; the sink must record it.
+# Source: z0 when the cell has one (it holds the only zone-to-sink flow); otherwise
+# the runner, whose security group reaches every host including the sink. z1 to z3
+# have no path to the sink by design, so a canary from them proves nothing.
+src="$(role_in_zone z0)"; [[ -n "$src" ]] || src="runner"
 canary="pf03-${RUN_ID}"
 if [[ -z "$src" ]]; then
-  result PF-03 - error "no z0 or z2 host found to send the canary from"
+  result PF-03 - error "no z0 or runner host found to send the canary from"
 elif ! run_on "$src" "curl -s -m 5 -o /dev/null http://${canary}.example.org/${canary} ; true" >/dev/null; then
   result PF-03 "$src" error "canary command did not run"
 else
