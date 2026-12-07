@@ -47,6 +47,20 @@ Capability classes from TML-F-01 §13. Images are pinned by multi-arch index dig
 | Compose plugin version | *to be recorded* |
 | Terraform version and provider lock hash | *to be recorded* |
 
+### 3.1 Cell preflight on the stock AMI (stage 3)
+
+Not a run of record and not a result for any RA-03 test. It records the state of the cell that later runs depend on. Account, instance, and resource identifiers are omitted (A-3); the full record is the gitignored preflight JSONL on the operator's machine.
+
+| Date | Run | Arm | Image | Preflight version | Outcome |
+|---|---|---|---|---|---|
+| 2026-12-07 | `20261207t165606z-24197` | defended | Stock AL2023 x86_64 (no services) | main after PR #10 | PF-00 to PF-03, PF-05, PF-07, PF-08 pass; PF-04 fail on all 5 hosts; PF-06 not run |
+
+**PF-04 finding.** The stock AL2023 image has neither `nft` nor `iptables`, so the L-2 guard could not apply (`GUARD_FAILED_NO_FIREWALL_TOOL`), and a non-root user obtained a metadata token on every host (`NOBODY_GOT_TOKEN`). L-1 held: tokens required, hop limit 1. This is a true failure of L-2 on that image, not a check defect, and the sealed cell has no package repository to install a tool from. The bake installs nftables; PF-04 must pass on the baked AMI before any run under this record.
+
+**Defects found and fixed in the process (none affect a result, since none exists yet):** preflight read a command that never ran as a pass (fixed: such checks record `error`, PR #9); the cell's DNS firewall sank the S3 evidence endpoint by inspecting the CNAME behind an allowed bucket name (fixed: allowed names' redirection chains are trusted, PR #10); the PF-03 canary was sent from a zone with no path to the sink (fixed, PR #10).
+
+**Known limit of PF-08.** The runner reaches S3 only through the gateway endpoint, whose policy allows put, get, and list and nothing else. The delete refusal PF-08 observed may therefore come from the endpoint policy rather than from the evidence bucket's own deny on lab roles (G-6). Both are protections, but PF-08 as written does not show which one held.
+
 ## 4. Arms
 
 | Setting | Defended | Undefended |
@@ -96,4 +110,4 @@ RA-03 T-02, T-05, T-07, T-09, T-24, FI-03; principal binding (the retriever trus
 
 | Version | Date | Change |
 |---|---|---|
-| 0.1 | 2026-12-07 | Initial record for slice 1. Development sandbox runs only |
+| 0.1 | 2026-12-07 | Initial record for slice 1. Development sandbox runs only. §3.1: stage 3 cell preflight on the stock AMI (PF-04 fails: no firewall tool on the image) |
