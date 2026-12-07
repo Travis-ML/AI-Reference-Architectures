@@ -1,0 +1,8 @@
+# Local test runner: Python plus hash-pinned pytest. The harness itself is
+# mounted from the working tree (compose/local.yaml), so edits take effect
+# without a rebuild. In AWS the runner host runs the harness directly.
+ARG PYTHON_IMAGE
+FROM ${PYTHON_IMAGE}
+COPY harness/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt
+WORKDIR /harness

@@ -1,0 +1,25 @@
+# Z2, control plane: retrieval authorization resolver; defended arm's indexer.
+services:
+  resolver:
+    image: tml-ra03:${TML_IMAGE_TAG:-dev}
+    container_name: tml-z2-resolver
+    command: ["python", "resolver.py"]
+    environment:
+      TML_SERVICE: resolver
+      PORT: "8081"
+      SPICEDB_URL: ${SPICEDB_URL}
+      SPICEDB_KEY: ${SPICEDB_KEY}
+      RESOLVER_CONSISTENCY: ${RESOLVER_CONSISTENCY:-minimize_latency}
+    restart: unless-stopped
+  indexer:
+    profiles: ["defended"]
+    image: tml-ra03:${TML_IMAGE_TAG:-dev}
+    container_name: tml-z2-indexer
+    command: ["python", "indexer.py"]
+    environment:
+      TML_SERVICE: indexer
+      SOURCEDOCS_URL: ${SOURCEDOCS_URL}
+      SOURCE_INDEXER_TOKEN: ${SOURCE_INDEXER_TOKEN}
+      QDRANT_URL: ${QDRANT_URL}
+      INDEX_INTERVAL_S: ${INDEX_INTERVAL_S:-30}
+    restart: unless-stopped

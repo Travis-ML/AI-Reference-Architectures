@@ -2,7 +2,7 @@
 
 **Purpose of this file:** blueprint for the AWS environments that run the validation plan's tests, and the procedure for standing them up and tearing them down. It is not a TML artifact and carries no identifier.
 **Date:** 2026-12-03
-**Version:** 0.4 (draft; stage 1 code written, nothing deployed)
+**Version:** 0.5 (draft; stage 1 code and RA-03 slice 1 build written, nothing deployed)
 **Depends on:** `TML-validation-plan.md` v0.3 (method rules R-1 to R-6, shared substrate §3, per-architecture plans §4), `TML-release-plan-five-architectures.md` §2 (the bar), TML-F-01 v0.2 §2, §8.2, §11.1, §13, TML-RA-11 v0.3 §4.5, §8.1, §9, §13.
 **Status of every figure in this file:** there are none. No cost, latency, or capacity number appears here, because none has been measured. Where a value must be chosen (a budget amount, a retention period, a time-to-live), this file says who chooses it and where it is recorded.
 
@@ -341,7 +341,7 @@ Performance runs use the same cell with two additions: a **load generator host**
 
 **Terraform, run through OpenTofu or Terraform at a pinned version.** CDK would also work, and its teardown through CloudFormation is reliable. Terraform is the better fit here for three reasons specific to this set. The lockfile pins provider versions with hashes, which is what a build record needs. A reader who uses another cloud can still read and port the modules, and the published harness should not require a reader to adopt AWS's application framework. And `plan` output is a stable artifact that the arm diff check (L-12) can store as evidence.
 
-Layout. Stage 1 of this exists as of 2026-12-04 (see [README.md](README.md) for what is written, what validates, and the staged runbook); `bake/`, `modules/edge/`, and every cell but RA-03 are not written:
+Layout. Stage 1 of this exists as of 2026-12-04, and the RA-03 bake and slice 1 build as of 2026-12-07 (see [README.md](README.md) for what is written, what validates, and the staged runbook); `modules/edge/` and every cell but RA-03 are not written:
 
 ```
 lab/aws/
@@ -442,10 +442,10 @@ Each cell is a separate root with its own state, so destroying RA-04 cannot touc
 - The S3 backend's native lock option must be confirmed against the pinned Terraform or OpenTofu version.
 - AWS's penetration testing policy was read from a localized copy; re-read the English page before the first range run.
 - The microVM monitor for RA-04's parser host is a build-record choice not yet made. Nested virtualization supports KVM-based monitors on the verified families; gVisor without nested virtualization is the fallback, and the build record must say which was used, as validation plan §4.3 requires.
-- Stage 1 code exists (foundation, cell and host modules, RA-03 cell, probe, preflight, arm diff, sweep) and validates offline; none of it has been applied. Not written: `bake/`, `modules/edge/`, the RA-02, RA-04, RA-05, RA-01, and RA-11 cells.
-- RA-03's flows use a provisional service port range until the compose files fix real ports. A run of record never uses the provisional range.
+- Stage 1 code exists (foundation, cell and host modules, RA-03 cell, probe, preflight, arm diff, sweep) and validates offline. The RA-03 bake template and slice 1 build exist (2026-12-07); the bake has never been through `packer validate`, and the harness's AWS mode has never run. Not written: `modules/edge/`, the RA-02, RA-04, RA-05, RA-01, and RA-11 cells.
+- RA-03's flows use the compose files' real ports when `ami_id` is set (2026-12-07). The provisional range remains only for the stock-AMI stage 3 shape, which runs no services.
 - Zone separation is by security group only. Network ACLs as a second layer are not written; decide whether the structural tier needs them before the first run of record.
-- PF-04's in-container leg needs a probe image baked into the AMI (stage 2). Stage 1 checks the hop limit by configuration instead.
+- PF-04's in-container leg is still not-run in preflight. On the baked RA-03 AMI, harness test T-13 covers it by trying the metadata service from every Z1 container; a generic probe image for the other cells is not written.
 - The detective rules need "AWS API Call via CloudTrail" events on the account's default event bus. EventBridge has nothing to switch on for this; what it requires is a trail with logging enabled that records the account. Whether the organization trail satisfies that for a member account is unverified, so the lab's own trail (`enable_cloudtrail`, default true) is what the rules rely on. The README's stage 2 creates and deletes an unattached internet gateway to prove the alert fires.
 - The organization's SCPs are unknown (the lab account cannot read them). **Probe run 2026-12-04, us-east-1: no SCP or IAM denial on any probed action.** A second region was usable too, and GPU launches, internet gateways, Elastic IPs, and metadata version 1 launches were all allowed. Nothing above the lab constrains it. The permissions boundary, the module refusals, and the detective rules in §3.2 are the only guardrails, and the operator's own mistakes are caught only after the fact. Two probes (flow logs, VPC endpoint) were inconclusive because their dry runs named a placeholder VPC; the probe now uses a real one. Whether an organization trail records the account, and whether threat detection is on (A-4), are not yet known; the probe now records both.
 - Brief §5 still lists the AWS-centric stack as a decision. This blueprint keeps AWS in a test infrastructure role, consistent with F-01 v0.2; the brief correction is already pending Travis's OK (F-01 §15).
@@ -473,6 +473,7 @@ Stated from working knowledge and not re-verified for this draft, to be checked 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-03 | Initial blueprint. Nothing built or deployed |
+| 0.5 | 2026-12-07 | RA-03 slice 1: `bake/ra03.pkr.hcl`, real ports and boot-time compose in the RA-03 cell, runbook stages 4 to 8 with gates. Open items updated |
 | 0.4 | 2026-12-04 | Stage 1 code: probe, bootstrap, foundation, cell and host modules, RA-03 cell, preflight, arm diff, sweep. §3.2 records how guardrails are enforced without SCP access. §3.4 brake moved from budget actions to SNS and the stopper, because budget actions target fixed instance IDs. L-6 corrected: query names are evidenced by resolver query logs, not the sink |
 | 0.3 | 2026-12-04 | D-1 decided: AWS cells are the environment of record for the structural tier; local compose is the development loop. A-1 and A-2 recorded as settled |
 | 0.2 | 2026-12-04 | D-3 decided: employer-provided account. Added conditions A-1 to A-5 (no engagement overlap, publication rights (confirmed by Travis the same day), identifier redaction, security team notice before the range, evidence replication to storage Travis controls) |

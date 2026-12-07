@@ -99,7 +99,7 @@ for role in "${!HOST[@]}"; do
   else
     result PF-04 "$role" pass "$detail"
   fi
-  grep -q CONTAINER_RUNTIME_PRESENT <<<"$out" && result PF-04c "$role" not-run "container leg needs the stage 2 probe image"
+  grep -q CONTAINER_RUNTIME_PRESENT <<<"$out" && result PF-04c "$role" not-run "container leg not in preflight; on a baked RA-03 AMI, harness T-13 covers it"
 done
 
 # PF-05: the host and runner roles cannot alter the lab (L-4).

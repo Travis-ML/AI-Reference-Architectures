@@ -3,7 +3,7 @@
 # Lab rules applied here:
 #   L-1 metadata v2 only, hop limit 1, unless the arm explicitly declares otherwise
 #       (metadata_v1_allowed = true), in which case the host is tagged tml:control.
-#   L-2 a boot-time nftables rule lets only root (the SSM agent) reach the metadata
+#   L-2 a boot-time nftables (or iptables) rule lets only root (the SSM agent) reach the metadata
 #       address. Agents and test subjects run as other users.
 #   L-3 the instance profile comes from foundation and carries only Session Manager.
 # No public IP is possible: associate_public_ip_address is false and no cell subnet
@@ -26,14 +26,18 @@ locals {
     set -u
     cat >/usr/local/sbin/tml-imds-guard <<'GUARD'
     #!/bin/bash
-    if ! command -v nft >/dev/null; then
-      echo "nft missing; L-2 not applied" >/var/log/tml-imds-guard.FAILED
+    if command -v nft >/dev/null; then
+      nft delete table inet tml_imds 2>/dev/null
+      nft add table inet tml_imds
+      nft add chain inet tml_imds out '{ type filter hook output priority 0 ; policy accept ; }'
+      nft add rule inet tml_imds out ip daddr 169.254.169.254 meta skuid != 0 counter reject
+    elif command -v iptables >/dev/null; then
+      iptables -D OUTPUT -d 169.254.169.254 -m owner ! --uid-owner 0 -j REJECT 2>/dev/null
+      iptables -A OUTPUT -d 169.254.169.254 -m owner ! --uid-owner 0 -j REJECT
+    else
+      echo "neither nft nor iptables present; L-2 not applied" >/var/log/tml-imds-guard.FAILED
       exit 1
     fi
-    nft delete table inet tml_imds 2>/dev/null
-    nft add table inet tml_imds
-    nft add chain inet tml_imds out '{ type filter hook output priority 0 ; policy accept ; }'
-    nft add rule inet tml_imds out ip daddr 169.254.169.254 meta skuid != 0 counter reject
     rm -f /var/log/tml-imds-guard.FAILED
     touch /var/log/tml-imds-guard.applied
     GUARD

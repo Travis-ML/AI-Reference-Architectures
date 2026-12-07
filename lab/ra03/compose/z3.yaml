@@ -1,0 +1,22 @@
+# Z3, systems of record: relationship authorization store and source documents.
+services:
+  spicedb:
+    image: ${SPICEDB_IMAGE}
+    container_name: tml-z3-spicedb
+    command: ["serve", "--grpc-preshared-key", "${SPICEDB_KEY}", "--http-enabled", "--http-addr", ":8443",
+              "--datastore-engine", "memory"]
+    restart: unless-stopped
+  sourcedocs:
+    image: tml-ra03:${TML_IMAGE_TAG:-dev}
+    build: { context: .., args: { PYTHON_IMAGE: "${PYTHON_IMAGE}", CORPUS_SEED: "${CORPUS_SEED:-1}" } }
+    container_name: tml-z3-sourcedocs
+    command: ["python", "sourcedocs.py"]
+    environment:
+      TML_SERVICE: sourcedocs
+      PORT: "8090"
+      SPICEDB_URL: ${SPICEDB_URL}
+      SPICEDB_KEY: ${SPICEDB_KEY}
+      SOURCE_SA_TOKEN: ${SOURCE_SA_TOKEN}
+      SOURCE_INDEXER_TOKEN: ${SOURCE_INDEXER_TOKEN}
+      CORPUS_PATH: /app/corpus/corpus.json
+    restart: unless-stopped

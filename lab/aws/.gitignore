@@ -15,3 +15,8 @@ foundation/lambda/*.zip
 # Lock files are generated on the operator machine with every platform that will run
 # Terraform (see README, stage 1) and then committed for the roots. Modules never carry one.
 modules/**/.terraform.lock.hcl
+# Lab secrets for cells (see lab/ra03/aws-secrets.sh)
+secrets.auto.tfvars
+# Packer variable files and manifests
+bake/*.pkrvars.hcl
+bake/bake-manifest.json
