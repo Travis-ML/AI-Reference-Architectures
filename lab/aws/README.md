@@ -68,7 +68,14 @@ On the first `terraform init` in each root (bootstrap, foundation, each cell), p
 terraform providers lock -platform=darwin_arm64 -platform=linux_amd64
 ```
 
-Write the output to `backend.hcl` in `foundation/` and in each cell directory, changing `key` to `foundation/terraform.tfstate`, `cells/ra03/terraform.tfstate`, and so on. Keep `bootstrap/terraform.tfstate` safe; it is the only local state.
+Write the output to `backend.hcl` in `foundation/` and in each cell directory, with `key` set per root. Use `-raw` and redirect it, rather than copying from the apply output, which wraps the value in `backend_hcl = <<EOT ... EOT` and breaks `init`:
+
+```
+terraform output -raw backend_hcl | sed 's#<root>#foundation#' > ../foundation/backend.hcl
+terraform output -raw backend_hcl | sed 's#<root>#cells/ra03#' > ../cells/ra03/backend.hcl
+```
+
+Keep `bootstrap/terraform.tfstate` safe; it is the only local state.
 
 ## Stage 2: foundation
 
@@ -87,7 +94,7 @@ igw=$(aws ec2 create-internet-gateway --query InternetGateway.InternetGatewayId 
 aws ec2 delete-internet-gateway --internet-gateway-id "$igw"
 ```
 
-An alert email for `CreateInternetGateway` should arrive within a few minutes. The gateway is never attached and is deleted at once. If no email arrives, the detective layer is not working, and that is recorded in the blueprint's open items before going further.
+An alert email for `CreateInternetGateway` should arrive within a few minutes. Nothing arrives until the subscription is confirmed: `aws sns list-subscriptions-by-topic --topic-arn "$(aws sns list-topics --query "Topics[?ends_with(TopicArn,':tml-lab-alerts')].TopicArn" --output text)"` must show a subscription ARN, not `PendingConfirmation`. The gateway is never attached and is deleted at once. If no email arrives, the detective layer is not working, and that is recorded in the blueprint's open items before going further.
 
 The guardrail checks that need a running host (the stopper actually stopping something, the evidence bucket refusing a delete from the runner role) happen in stage 3.
 
