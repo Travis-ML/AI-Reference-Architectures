@@ -118,3 +118,12 @@ run "undefended_z1_holds_the_token" {
     error_message = "Undefended Z1 holds exactly the service account token."
   }
 }
+
+run "past_expiry_is_refused" {
+  command = plan
+  variables {
+    arm     = "defended"
+    expires = "2020-01-01T00:00:00Z"
+  }
+  expect_failures = [var.expires]
+}
