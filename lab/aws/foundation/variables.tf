@@ -57,6 +57,12 @@ variable "budget_brake_percentage" {
   default     = 100
 }
 
+variable "cost_allocation_tag_active" {
+  type        = bool
+  description = "Set true only once tml:owner shows as an active cost allocation tag (Billing, Cost allocation tags; activated from the organization's management account). true filters the budget and anomaly monitor to lab spend and enables the brake. false: both see the whole account and the brake does not exist, so non-lab spend cannot stop the lab."
+  default     = false
+}
+
 variable "anomaly_alert_usd" {
   type        = number
   description = "Cost Anomaly Detection alert threshold on absolute impact. null skips anomaly detection."
