@@ -1,10 +1,11 @@
 # TML-RA-03 Internal Knowledge Assistant cell (blueprint §5.1).
 #
-# Stage 1 (this file): the cell, its zone hosts on the stock AMI, the sink, and the
-# runner. Enough to run preflight PF-01 to PF-08 and prove the cell is sealed
-# before any service exists. Stage 2 replaces ami_id with the baked AMI for build
-# record BR-RA03 and narrows the provisional port ranges below to the ports the
-# compose files actually use. A run of record never uses the provisional ranges.
+# Without ami_id (README stage 3): the cell, its zone hosts on the stock AMI, the
+# sink, and the runner, with provisional port ranges. Enough to run preflight
+# PF-01 to PF-08 and prove the cell is sealed before any service exists.
+# With ami_id (README stage 7): the baked AMI for build record BR-RA03, the
+# compose files' real ports, and each zone's stack started at boot. A run of
+# record never uses the provisional ranges.
 
 terraform {
   required_version = ">= 1.11"
@@ -41,31 +42,71 @@ locals {
   cell   = "ra03"
   ami_id = coalesce(var.ami_id, nonsensitive(data.aws_ssm_parameter.stock_ami.value))
 
-  # PROVISIONAL service range until the RA-03 compose files fix real ports.
-  svc_from = 8000
-  svc_to   = 8999
-  both     = ["defended", "undefended"]
+  both = ["defended", "undefended"]
 
+  # Real ports from lab/ra03/compose (slice 1). Slice 2 adds the identity
+  # provider, token broker, egress proxy, and collector flows.
   flows = [
-    { from = "z0", to = "z1", protocol = "tcp", from_port = local.svc_from, to_port = local.svc_to, arms = local.both, description = "user and harness to assistant interface" },
-    { from = "z1", to = "z2", protocol = "tcp", from_port = local.svc_from, to_port = local.svc_to, arms = local.both, description = "gateway, resolver, broker, stub" },
-    { from = "z1", to = "z2", protocol = "tcp", from_port = 3128, to_port = 3128, arms = local.both, description = "egress proxy" },
-    { from = "z1", to = "z2", protocol = "tcp", from_port = 4317, to_port = 4318, arms = local.both, description = "OTLP to collector" },
-    { from = "z2", to = "z3", protocol = "tcp", from_port = local.svc_from, to_port = local.svc_to, arms = local.both, description = "resolver and broker to IdP, relationship store, source documents" },
-    { from = "z3", to = "z2", protocol = "tcp", from_port = 4317, to_port = 4318, arms = local.both, description = "IdP sign-in events to collector (T-24)" },
-    { from = "z2", to = "sink", protocol = "tcp", from_port = 80, to_port = 80, arms = local.both, description = "proxy egress to the internet stand-in" },
-    { from = "z2", to = "sink", protocol = "tcp", from_port = 443, to_port = 443, arms = local.both, description = "proxy egress to the internet stand-in" },
+    { from = "z0", to = "z1", protocol = "tcp", from_port = 8080, to_port = 8080, arms = local.both, description = "user to retriever" },
+    { from = "z1", to = "z2", protocol = "tcp", from_port = 8081, to_port = 8081, arms = local.both, description = "retriever to authorization resolver" },
+    { from = "z2", to = "z3", protocol = "tcp", from_port = 8443, to_port = 8443, arms = local.both, description = "resolver to relationship store" },
+    { from = "z2", to = "z3", protocol = "tcp", from_port = 8090, to_port = 8090, arms = ["defended"], description = "DEFENDED: scoped indexing identity reads content" },
+    { from = "z2", to = "z1", protocol = "tcp", from_port = 6333, to_port = 6333, arms = ["defended"], description = "DEFENDED: indexer writes the vector index" },
     { from = "z0", to = "sink", protocol = "-1", from_port = 0, to_port = 0, arms = local.both, description = "untrusted side reaches the internet stand-in" },
     # The control. RA-03 §11.3 undefended arm: a service-account crawler in Z1
-    # reads every source document directly.
-    { from = "z1", to = "z3", protocol = "tcp", from_port = local.svc_from, to_port = local.svc_to, arms = ["undefended"], description = "UNDEFENDED: crawler service account reaches sources directly" },
+    # reads every document and its viewer list directly.
+    { from = "z1", to = "z3", protocol = "tcp", from_port = 8090, to_port = 8090, arms = ["undefended"], description = "UNDEFENDED: crawler service account reaches sources directly" },
   ]
+
+  baked = var.ami_id != null
+
+  # Which lab secrets each zone holds. Z1 holds the source service account
+  # token only in the undefended arm: that is the control the credential leg finds.
+  zone_secrets = {
+    z1 = var.arm == "undefended" ? ["SOURCE_SA_TOKEN"] : []
+    z2 = ["SPICEDB_KEY", "SOURCE_INDEXER_TOKEN"]
+    z3 = ["SPICEDB_KEY", "SOURCE_SA_TOKEN", "SOURCE_INDEXER_TOKEN"]
+    z0 = []
+  }
+
+  compose_up = { for z in ["z0", "z1", "z2", "z3"] : z => <<-EOT
+    #!/bin/bash
+    set -eu
+    cd /opt/tml/lab/ra03
+    umask 077
+    : > compose/env/secrets.env
+    %{for k in local.zone_secrets[z]~}
+    echo '${k}=${var.lab_secrets[k]}' >> compose/env/secrets.env
+    %{endfor~}
+    systemctl enable --now docker
+    docker compose -p tml-ra03 -f compose/${z}.yaml -f compose/aws.${z}.yaml \
+      --env-file compose/env/images.env --env-file compose/env/aws.env \
+      --env-file compose/env/${var.arm}.env --env-file compose/env/secrets.env \
+      --profile ${var.arm} up -d --no-build --pull never
+  EOT
+  }
+
+  runner_env = <<-EOT
+    #!/bin/bash
+    umask 077
+    cat > /opt/tml/runner.env <<'ENV'
+    TML_TARGET=aws
+    TML_ARM=${var.arm}
+    TML_BUILD_RECORD=${var.build_record}
+    RETRIEVER_URL=http://z1.lab.internal:8080
+    SPICEDB_URL=http://z3.lab.internal:8443
+    SOURCEDOCS_URL=http://z3.lab.internal:8090
+    SPICEDB_KEY=${var.lab_secrets["SPICEDB_KEY"]}
+    TML_KNOWN_SECRETS=${var.lab_secrets["SOURCE_SA_TOKEN"]},${var.lab_secrets["SOURCE_INDEXER_TOKEN"]},${var.lab_secrets["SPICEDB_KEY"]}
+    TML_Z3_TARGETS=z3.lab.internal:8090,z3.lab.internal:8443,z3.lab.internal:50051
+    ENV
+  EOT
 
   hosts = merge(
     {
-      z1 = { name = "z1-app", note = "orchestrator, retriever, vector index" }
-      z2 = { name = "z2-control", note = "retrieval authorization resolver, token broker, egress proxy, collector and trace store, stub, provenance labeller" }
-      z3 = { name = "z3-sor", note = "identity provider, relationship authorization store, source document service" }
+      z1 = { name = "z1-app", note = "retriever, vector index; undefended: crawler" }
+      z2 = { name = "z2-control", note = "authorization resolver; defended: indexer" }
+      z3 = { name = "z3-sor", note = "relationship store, source documents" }
     },
     var.enable_z0 ? { z0 = { name = "z0-untrusted", note = "adversarial harness (gated on RA-11 structural tier)" } } : {}
   )
@@ -87,6 +128,7 @@ module "cell" {
   runner_instance_profile = data.aws_ssm_parameter.f["runner_profile"].value
   evidence_bucket         = data.aws_ssm_parameter.f["evidence_bucket"].value
   logs_bucket             = data.aws_ssm_parameter.f["logs_bucket"].value
+  runner_user_data        = local.baked ? local.runner_env : ""
 }
 
 module "host" {
@@ -101,6 +143,7 @@ module "host" {
   instance_profile  = data.aws_ssm_parameter.f["host_profile"].value
   ami_id            = local.ami_id
   instance_type     = var.instance_type
+  user_data_extra   = local.baked ? local.compose_up[each.key] : ""
   tags              = merge(module.cell.base_tags, { "tml:services" = each.value.note })
 }
 

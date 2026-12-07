@@ -31,3 +31,13 @@ variable "enable_z0" {
   description = "The Z0 host carries the adversarial harness, which is gated on RA-11's structural tier."
   default     = false
 }
+variable "lab_secrets" {
+  type        = map(string)
+  description = "Lab-only secrets (SPICEDB_KEY, SOURCE_SA_TOKEN, SOURCE_INDEXER_TOKEN). Generated into secrets.auto.tfvars by lab/ra03/aws-secrets.sh; gitignored. Unused until a baked AMI is set."
+  sensitive   = true
+  default = {
+    SPICEDB_KEY          = "unset"
+    SOURCE_SA_TOKEN      = "unset"
+    SOURCE_INDEXER_TOKEN = "unset"
+  }
+}

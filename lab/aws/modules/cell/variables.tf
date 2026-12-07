@@ -71,3 +71,9 @@ variable "host_instance_profile" { type = string }
 variable "runner_instance_profile" { type = string }
 variable "evidence_bucket" { type = string }
 variable "logs_bucket" { type = string }
+variable "runner_user_data" {
+  type        = string
+  description = "Extra boot script for the runner host, e.g. the harness environment file."
+  default     = ""
+  sensitive   = true
+}

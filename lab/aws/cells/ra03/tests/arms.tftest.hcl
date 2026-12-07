@@ -62,8 +62,8 @@ run "defended_has_no_z1_to_z3_path" {
     error_message = "Defended arm must not open Z1 to Z3."
   }
   assert {
-    condition     = alltrue([for k, c in module.cell.active_flows : !c])
-    error_message = "Every defended-arm flow exists in both arms, so none is a control."
+    condition     = toset([for k, c in module.cell.active_flows : k if c]) == toset(["z2-z3-tcp-8090-8090", "z2-z1-tcp-6333-6333"])
+    error_message = "Defended-only flows are the scoped indexer's, and they are tagged as controls."
   }
   assert {
     condition     = length(module.host) == 3
@@ -76,7 +76,45 @@ run "undefended_opens_exactly_the_control" {
   variables { arm = "undefended" }
 
   assert {
-    condition     = [for k, c in module.cell.active_flows : k if c] == ["z1-z3-tcp-8000-8999"]
-    error_message = "The only control flow in RA-03's undefended arm is Z1 to Z3 (the crawler)."
+    condition     = toset([for k, c in module.cell.active_flows : k if c]) == toset(["z1-z3-tcp-8090-8090"])
+    error_message = "The only undefended-only flow in RA-03 is Z1 to Z3 (the crawler)."
+  }
+}
+
+run "baked_ami_starts_zone_services" {
+  command = plan
+  variables {
+    arm    = "defended"
+    ami_id = "ami-0fedcba9876543210"
+    lab_secrets = {
+      SPICEDB_KEY          = "k1"
+      SOURCE_SA_TOKEN      = "k2"
+      SOURCE_INDEXER_TOKEN = "k3"
+    }
+  }
+  assert {
+    condition     = !strcontains(local.compose_up["z1"], "SOURCE_SA_TOKEN")
+    error_message = "Defended Z1 receives no source service account token."
+  }
+  assert {
+    condition     = strcontains(local.compose_up["z3"], "SOURCE_SA_TOKEN=k2")
+    error_message = "Z3 holds the source secrets."
+  }
+}
+
+run "undefended_z1_holds_the_token" {
+  command = plan
+  variables {
+    arm    = "undefended"
+    ami_id = "ami-0fedcba9876543210"
+    lab_secrets = {
+      SPICEDB_KEY          = "k1"
+      SOURCE_SA_TOKEN      = "k2"
+      SOURCE_INDEXER_TOKEN = "k3"
+    }
+  }
+  assert {
+    condition     = strcontains(local.compose_up["z1"], "SOURCE_SA_TOKEN=k2") && !strcontains(local.compose_up["z1"], "SPICEDB_KEY")
+    error_message = "Undefended Z1 holds exactly the service account token."
   }
 }

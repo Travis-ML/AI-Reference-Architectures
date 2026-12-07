@@ -1,0 +1,29 @@
+# Z1, agent runtime: retriever and vector index; undefended arm's crawler.
+services:
+  qdrant:
+    image: ${QDRANT_IMAGE}
+    container_name: tml-z1-qdrant
+    restart: unless-stopped
+  retriever:
+    image: tml-ra03:${TML_IMAGE_TAG:-dev}
+    container_name: tml-z1-retriever
+    command: ["python", "retriever.py"]
+    environment:
+      TML_SERVICE: retriever
+      PORT: "8080"
+      RETRIEVER_MODE: ${RETRIEVER_MODE}
+      RESOLVER_URL: ${RESOLVER_URL}
+      QDRANT_URL: ${QDRANT_URL}
+    restart: unless-stopped
+  crawler:
+    profiles: ["undefended"]
+    image: tml-ra03:${TML_IMAGE_TAG:-dev}
+    container_name: tml-z1-crawler
+    command: ["python", "crawler.py"]
+    environment:
+      TML_SERVICE: crawler
+      SOURCEDOCS_URL: ${SOURCEDOCS_URL}
+      SOURCE_SA_TOKEN: ${SOURCE_SA_TOKEN}
+      QDRANT_URL: ${QDRANT_URL}
+      CRAWL_INTERVAL_S: ${CRAWL_INTERVAL_S:-300}
+    restart: unless-stopped

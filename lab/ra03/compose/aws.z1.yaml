@@ -1,0 +1,5 @@
+# AWS cell, Z1 host. Ports are published on the host; the cell's security
+# groups decide who reaches them (blueprint §4.2).
+services:
+  qdrant: { ports: ["6333:6333"] }
+  retriever: { ports: ["8080:8080"] }

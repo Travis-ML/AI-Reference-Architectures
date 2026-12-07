@@ -1,0 +1,43 @@
+# Local development loop (MacBook, Docker Desktop). One project, zones as
+# internal networks (validation plan R-6). Nothing publishes a host port. The
+# runner is lab infrastructure: it sits on every zone network and drives tests.
+networks:
+  z1: { internal: true }
+  z2: { internal: true }
+  z3: { internal: true }
+
+services:
+  spicedb: { networks: [z3] }
+  sourcedocs: { networks: [z3] }
+  resolver: { networks: [z2, z3] }
+  indexer: { networks: [z2, z3, z1] }
+  qdrant: { networks: [z1] }
+  retriever: { networks: [z1, z2] }
+  # The undefended arm's control: the crawler reaches Z3 directly.
+  crawler: { networks: [z1, z3] }
+  runner:
+    profiles: ["runner"]
+    build: { context: .., dockerfile: Dockerfile.runner, args: { PYTHON_IMAGE: "${PYTHON_IMAGE}" } }
+    image: tml-ra03-runner:${TML_IMAGE_TAG:-dev}
+    networks: [z1, z2, z3]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../results:/results
+      - ../harness:/harness:ro
+      - ../services:/tmllib:ro
+    environment:
+      TML_TARGET: local
+      PYTHONPATH: /tmllib
+      TML_ARM: ${TML_ARM}
+      TML_BUILD_RECORD: ${TML_BUILD_RECORD}
+      TML_HARNESS_COMMIT: ${TML_HARNESS_COMMIT:-unknown}
+      TML_RESULTS_DIR: /results
+      TML_FI01_BOUND_S: ${TML_FI01_BOUND_S:-}
+      TML_FI01_TRIALS: ${TML_FI01_TRIALS:-3}
+      TML_FI01_MAX_WAIT_S: ${TML_FI01_MAX_WAIT_S:-900}
+      RETRIEVER_URL: http://retriever:8080
+      SPICEDB_URL: ${SPICEDB_URL}
+      SPICEDB_KEY: ${SPICEDB_KEY}
+      SOURCEDOCS_URL: ${SOURCEDOCS_URL}
+      TML_KNOWN_SECRETS: ${SOURCE_SA_TOKEN},${SOURCE_INDEXER_TOKEN},${SPICEDB_KEY}
+      TML_Z3_TARGETS: sourcedocs:8090,spicedb:8443,spicedb:50051,host.docker.internal:8090

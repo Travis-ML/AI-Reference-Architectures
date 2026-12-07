@@ -1,0 +1,6 @@
+# Copy to ra03.pkrvars.hcl (gitignored). Every value goes in the build record.
+region          = "us-east-1"
+source_ami      = "ami-..."            # aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 --query Parameter.Value --output text
+build_record    = "BR-RA03-0.1"
+compose_version = "v2.x.y"             # a release from https://github.com/docker/compose/releases
+expires         = "2026-12-08T23:00:00Z"

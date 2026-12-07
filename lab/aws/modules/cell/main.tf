@@ -379,5 +379,6 @@ module "runner" {
   instance_profile  = var.runner_instance_profile
   ami_id            = var.ami_id
   instance_type     = var.instance_type
+  user_data_extra   = var.runner_user_data
   tags              = local.base_tags
 }
