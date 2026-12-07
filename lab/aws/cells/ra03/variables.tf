@@ -9,7 +9,11 @@ variable "build_record" {
 }
 variable "expires" {
   type        = string
-  description = "RFC 3339 end of this session, e.g. 2026-12-05T23:00:00Z."
+  description = "RFC 3339 end of this session, e.g. 2026-12-05T23:00:00Z. The reaper stops every host whose tml:expires has passed, so a past value stops the cell within the hour."
+  validation {
+    condition     = can(timecmp(var.expires, plantimestamp())) && timecmp(var.expires, plantimestamp()) > 0
+    error_message = "expires must be an RFC 3339 time in the future; a past value gets the cell stopped by the reaper."
+  }
 }
 variable "availability_zone" { type = string }
 variable "vpc_cidr" {
