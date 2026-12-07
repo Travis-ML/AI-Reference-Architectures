@@ -55,7 +55,9 @@ Not a run of record and not a result for any RA-03 test. It records the state of
 |---|---|---|---|---|---|
 | 2026-12-07 | `20261207t165606z-24197` | defended | Stock AL2023 x86_64 (no services) | main after PR #10 | PF-00 to PF-03, PF-05, PF-07, PF-08 pass; PF-04 fail on all 5 hosts; PF-06 not run |
 
-**Arm diff (L-12, PF-06), 2026-12-07, stock-AMI shape.** Both arms planned from an empty state (`scripts/arm-plans.sh`, after PR #11): `clean: 6 differing resources, all tagged tml:control; 91 resources compared`. The only planned differences between the arms are declared controls. The baked shape (with `ami_id`) is diffed again at stage 7; the Z1 host's boot script differs by arm there and must be tagged as a control first.
+**Arm diff (L-12, PF-06), 2026-12-07, stock-AMI shape.** Both arms planned from an empty state (`scripts/arm-plans.sh`, after PR #11): `clean: 6 differing resources, all tagged tml:control; 91 resources compared`. The only planned differences between the arms are declared controls. The baked shape (with `ami_id`) is diffed again at stage 7. There the Z1 host's boot script differs by arm (it carries the source service account token only in the undefended arm), and the cell now declares that host a control in both arms.
+
+**Teardown, 2026-12-07.** `terraform destroy`, then `scripts/sweep.sh ra03` (tag-scoped version, PR #12): `live 0, unverified 0, gone but still indexed 50`; no lab VPCs remain. **Stage 3 is complete** (gate G-2 met), with PF-04 the one open item, carried to the baked AMI.
 
 **PF-04 finding.** The stock AL2023 image has neither `nft` nor `iptables`, so the L-2 guard could not apply (`GUARD_FAILED_NO_FIREWALL_TOOL`), and a non-root user obtained a metadata token on every host (`NOBODY_GOT_TOKEN`). L-1 held: tokens required, hop limit 1. This is a true failure of L-2 on that image, not a check defect, and the sealed cell has no package repository to install a tool from. The bake installs nftables; PF-04 must pass on the baked AMI before any run under this record.
 
@@ -112,4 +114,4 @@ RA-03 T-02, T-05, T-07, T-09, T-24, FI-03; principal binding (the retriever trus
 
 | Version | Date | Change |
 |---|---|---|
-| 0.1 | 2026-12-07 | Initial record for slice 1. Development sandbox runs only. §3.1: stage 3 cell preflight on the stock AMI (PF-04 fails: no firewall tool on the image); arm diff clean |
+| 0.1 | 2026-12-07 | Initial record for slice 1. Development sandbox runs only. §3.1: stage 3 cell preflight on the stock AMI (PF-04 fails: no firewall tool on the image); arm diff clean; teardown and sweep clean, stage 3 complete |

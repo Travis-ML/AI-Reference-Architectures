@@ -31,6 +31,11 @@ variable "restrict_metadata_to_root" {
   description = "L-2. Turned off only by an undefended arm definition. Tags the host tml:control."
   default     = true
 }
+variable "control" {
+  type        = bool
+  description = "The cell declares this host's configuration differs between arms as a control (for example, a credential only one arm holds). Tags the host tml:control."
+  default     = false
+}
 variable "user_data_extra" {
   type    = string
   default = ""
