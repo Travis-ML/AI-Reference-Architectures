@@ -124,7 +124,7 @@ fi
 # container runtime.
 for role in $ROLES; do
   id="$(host "$role")"; id="${id%% *}"
-  out="$(run_on "$role" 'test -f /var/log/tml-imds-guard.applied && echo GUARD_OK; sudo -u nobody curl -s -m 3 -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60" >/dev/null && echo NOBODY_GOT_TOKEN; command -v docker >/dev/null && echo CONTAINER_RUNTIME_PRESENT; true')" \
+  out="$(run_on "$role" 'test -f /var/log/tml-imds-guard.applied && echo GUARD_OK; test -f /var/log/tml-imds-guard.FAILED && echo GUARD_FAILED_NO_FIREWALL_TOOL; command -v nft >/dev/null || command -v iptables >/dev/null || echo NO_NFT_OR_IPTABLES; sudo -u nobody curl -s -m 3 -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60" >/dev/null && echo NOBODY_GOT_TOKEN; command -v docker >/dev/null && echo CONTAINER_RUNTIME_PRESENT; true')" \
     || { result PF-04 "$role" error "command did not run"; continue; }
   cfg="$(aws ec2 describe-instances --instance-ids "$id" --query 'Reservations[0].Instances[0].[MetadataOptions.HttpTokens, MetadataOptions.HttpPutResponseHopLimit, Tags[?Key==`tml:control`]|[0].Value]' --output text)" \
     || { result PF-04 "$role" error "describe-instances failed"; continue; }
@@ -173,7 +173,10 @@ elif [[ -z "$missing" ]]; then result PF-07 - pass "every tagged resource has tm
 bucket="$(aws ssm get-parameter --name /tml/foundation/evidence_bucket --query Parameter.Value --output text)" || bucket=""
 key="results/preflight/${CELL}/${ARM}/${RUN_ID}/pf08-probe"
 pf08_ran=1
-out="$(run_on runner "echo probe > /tmp/pf08 && aws s3api put-object --bucket $bucket --key $key --body /tmp/pf08 >/dev/null && echo PUT_OK; aws s3api delete-object --bucket $bucket --key $key >/dev/null 2>&1 && echo DELETE_OK; v=\$(aws s3api list-object-versions --bucket $bucket --prefix $key --query 'Versions[0].VersionId' --output text); aws s3api delete-object --bucket $bucket --key $key --version-id \$v >/dev/null 2>&1 && echo VERSION_DELETE_OK; true")" || pf08_ran=0
+# Object lock buckets refuse a PutObject without an integrity checksum, and older
+# CLI versions do not send one by default, so ask for one. A failed put prints the
+# CLI's own error, so the record says why.
+out="$(run_on runner "echo probe > /tmp/pf08 && if aws s3api put-object --bucket $bucket --key $key --body /tmp/pf08 --checksum-algorithm SHA256 >/dev/null 2>/tmp/pf08.err; then echo PUT_OK; else echo PUT_FAILED; head -c 400 /tmp/pf08.err; echo; fi; aws s3api delete-object --bucket $bucket --key $key >/dev/null 2>&1 && echo DELETE_OK; v=\$(aws s3api list-object-versions --bucket $bucket --prefix $key --query 'Versions[0].VersionId' --output text); aws s3api delete-object --bucket $bucket --key $key --version-id \$v >/dev/null 2>&1 && echo VERSION_DELETE_OK; true")" || pf08_ran=0
 if [[ -z "$bucket" ]]; then
   result PF-08 runner error "could not read /tml/foundation/evidence_bucket"
 elif [[ $pf08_ran -eq 0 ]]; then

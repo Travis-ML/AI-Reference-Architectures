@@ -112,7 +112,7 @@ terraform apply c.tfplan
 ../../scripts/preflight.sh ra03 defended
 ```
 
-Every check must pass, or the cell is fixed before anything else happens. On the stock AMI no services run, which is the point: this stage proves the cell is sealed (PF-01, PF-02), the sink records (PF-03), metadata is closed (PF-04), lab roles cannot alter the lab (PF-05), tags are complete (PF-07), and evidence cannot be deleted (PF-08) before any system under test exists to confuse the picture.
+Every check must pass, or the cell is fixed before anything else happens. One known exception on the stock AMI: if PF-04 reports `NO_NFT_OR_IPTABLES`, the stock image has no firewall tool, the L-2 guard could not apply, and a non-root user can reach the metadata service. That is a true failure, not a check defect. The sealed cell has no package repository to install one from, so it is fixed by the bake (stage 6 installs nftables), and PF-04 must pass on the baked AMI before any run. Record the stock-AMI result in the blueprint's open items and carry on with the other checks. On the stock AMI no services run, which is the point: this stage proves the cell is sealed (PF-01, PF-02), the sink records (PF-03), metadata is closed (PF-04), lab roles cannot alter the lab (PF-05), tags are complete (PF-07), and evidence cannot be deleted (PF-08) before any system under test exists to confuse the picture.
 
 Once, while the cell is up, invoke the stopper by hand (`aws lambda invoke --function-name tml-lab-stopper --payload '{"mode":"nightly"}' --cli-binary-format raw-in-base64-out /dev/stdout`) and confirm the cell's instances stop and the alert email arrives. Start them again with `aws ec2 start-instances`.
 
