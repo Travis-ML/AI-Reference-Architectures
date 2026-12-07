@@ -62,12 +62,13 @@ locals {
 
   # Which lab secrets each zone holds. Z1 holds the source service account
   # token only in the undefended arm: that is the control the credential leg finds.
-  zone_secrets = {
-    z1 = var.arm == "undefended" ? ["SOURCE_SA_TOKEN"] : []
+  zone_secrets_by_arm = { for a in ["defended", "undefended"] : a => {
+    z1 = a == "undefended" ? ["SOURCE_SA_TOKEN"] : []
     z2 = ["SPICEDB_KEY", "SOURCE_INDEXER_TOKEN"]
     z3 = ["SPICEDB_KEY", "SOURCE_SA_TOKEN", "SOURCE_INDEXER_TOKEN"]
     z0 = []
-  }
+  } }
+  zone_secrets = local.zone_secrets_by_arm[var.arm]
 
   compose_up = { for z in ["z0", "z1", "z2", "z3"] : z => <<-EOT
     #!/bin/bash
@@ -144,7 +145,11 @@ module "host" {
   ami_id            = local.ami_id
   instance_type     = var.instance_type
   user_data_extra   = local.baked ? local.compose_up[each.key] : ""
-  tags              = merge(module.cell.base_tags, { "tml:services" = each.value.note })
+  # Z1's boot script carries the source service account token in the undefended
+  # arm only (zone_secrets). That difference is the credential-leg control, so the
+  # host is declared a control in both arms, for the arm diff (L-12).
+  control = local.baked && length(local.zone_secrets_by_arm["defended"][each.key]) != length(local.zone_secrets_by_arm["undefended"][each.key])
+  tags    = merge(module.cell.base_tags, { "tml:services" = each.value.note })
 }
 
 resource "aws_route53_record" "host" {

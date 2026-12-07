@@ -117,6 +117,10 @@ run "undefended_z1_holds_the_token" {
     condition     = strcontains(local.compose_up["z1"], "SOURCE_SA_TOKEN=k2") && !strcontains(local.compose_up["z1"], "SPICEDB_KEY")
     error_message = "Undefended Z1 holds exactly the service account token."
   }
+  assert {
+    condition     = module.host["z1"].tags["tml:control"] == "true" && module.host["z2"].tags["tml:control"] == "false"
+    error_message = "On the baked AMI, Z1 (whose secrets differ by arm) is a declared control and Z2 is not."
+  }
 }
 
 run "past_expiry_is_refused" {

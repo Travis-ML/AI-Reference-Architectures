@@ -66,7 +66,7 @@ locals {
     Name          = "${var.cell}-${var.arm}-${var.name}"
     "tml:zone"    = var.zone
     "tml:role"    = var.name
-    "tml:control" = var.metadata_v1_allowed || !var.restrict_metadata_to_root ? "true" : "false"
+    "tml:control" = var.control || var.metadata_v1_allowed || !var.restrict_metadata_to_root ? "true" : "false"
   })
 }
 
