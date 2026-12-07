@@ -629,6 +629,13 @@ resource "aws_scheduler_schedule" "reaper" {
 # notification invoking the stopper instead.
 # ---------------------------------------------------------------------------
 
+# Scope. The lab account also holds infrastructure that is not the lab. An
+# unfiltered budget counts all of it, so a brake on an unfiltered budget would
+# stop the lab because of someone else's spend. The brake therefore exists only
+# when the budget is filtered to the tml:owner tag, which needs that tag active
+# as a cost allocation tag (activated from the organization's management
+# account). Until then the budget is account-wide and only sends email.
+
 resource "aws_budgets_budget" "lab" {
   count        = var.budget_monthly_usd == null ? 0 : 1
   name         = "${local.prefix}-monthly"
@@ -636,6 +643,14 @@ resource "aws_budgets_budget" "lab" {
   limit_amount = tostring(var.budget_monthly_usd)
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
+
+  dynamic "cost_filter" {
+    for_each = var.cost_allocation_tag_active ? [1] : []
+    content {
+      name   = "TagKeyValue"
+      values = ["user:tml:owner$${var.owner}"]
+    }
+  }
 
   dynamic "notification" {
     for_each = var.budget_alert_percentages
@@ -656,20 +671,27 @@ resource "aws_budgets_budget" "lab" {
     subscriber_email_addresses = [var.alert_email]
   }
 
-  notification {
-    comparison_operator       = "GREATER_THAN"
-    threshold                 = var.budget_brake_percentage
-    threshold_type            = "PERCENTAGE"
-    notification_type         = "ACTUAL"
-    subscriber_sns_topic_arns = [aws_sns_topic.brake.arn]
+  dynamic "notification" {
+    for_each = var.cost_allocation_tag_active ? [1] : []
+    content {
+      comparison_operator       = "GREATER_THAN"
+      threshold                 = var.budget_brake_percentage
+      threshold_type            = "PERCENTAGE"
+      notification_type         = "ACTUAL"
+      subscriber_sns_topic_arns = [aws_sns_topic.brake.arn]
+    }
   }
 }
 
 resource "aws_ce_anomaly_monitor" "lab" {
   count             = var.anomaly_alert_usd == null ? 0 : 1
-  name              = "${local.prefix}-services"
-  monitor_type      = "DIMENSIONAL"
-  monitor_dimension = "SERVICE"
+  name              = var.cost_allocation_tag_active ? "${local.prefix}-tagged" : "${local.prefix}-services"
+  monitor_type      = var.cost_allocation_tag_active ? "CUSTOM" : "DIMENSIONAL"
+  monitor_dimension = var.cost_allocation_tag_active ? null : "SERVICE"
+  # Untagged: every service in the account, lab or not. Tagged: lab spend only.
+  monitor_specification = var.cost_allocation_tag_active ? jsonencode({
+    Tags = { Key = "tml:owner", Values = [var.owner], MatchOptions = ["EQUALS"] }
+  }) : null
 }
 
 resource "aws_ce_anomaly_subscription" "lab" {
