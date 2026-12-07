@@ -15,7 +15,7 @@ The lab account cannot read the organization's service control policies, so this
 | `modules/cell/` | One sealed cell VPC with sink and runner | Validates, 6 offline tests pass |
 | `cells/ra03/` | RA-03 cell, both arms; stock AMI for stage 3, baked AMI and real ports for stage 7 | Validates, 4 offline tests pass |
 | `scripts/preflight.sh` | PF-01 to PF-08 against a running cell | Written, not run |
-| `scripts/arm-diff.py` | L-12 arm diff on two plan JSON files | Tested on synthetic plans |
+| `scripts/arm-plans.sh`, `scripts/arm-diff.py` | L-12 arm diff: both arms planned from empty state, then compared | Diff tested on synthetic plans; first real run pending |
 | `scripts/sweep.sh` | Leftover report after destroy | Written, not run |
 | `bake/ra03.pkr.hcl` | RA-03 AMI bake: Docker, Compose, pinned images, the lab build, harness dependencies | Written, never run through `packer validate` |
 | `../ra03/` | RA-03 slice 1 build: services, corpus, compose per zone, harness, local and AWS run scripts | Local loop runs end to end in a development sandbox; AWS path not run |
@@ -116,13 +116,13 @@ Every check must pass, or the cell is fixed before anything else happens. One kn
 
 Once, while the cell is up, invoke the stopper by hand (`aws lambda invoke --function-name tml-lab-stopper --payload '{"mode":"nightly"}' --cli-binary-format raw-in-base64-out /dev/stdout`) and confirm the cell's instances stop and the alert email arrives. Start them again with `aws ec2 start-instances`.
 
-Then the arm diff:
+Then the arm diff. It plans both arms from an empty state in a throwaway workspace, so it does not need the cell running and can come after destroy:
 
 ```
-terraform plan -refresh=false -var arm=defended   -out d.tfplan && terraform show -json d.tfplan > d.plan.json
-terraform plan -refresh=false -var arm=undefended -out u.tfplan && terraform show -json u.tfplan > u.plan.json
-python3 ../../scripts/arm-diff.py d.plan.json u.plan.json
+../../scripts/arm-plans.sh
 ```
+
+Do not diff plans made against the live cell. One arm is then a no-op and the other a replacement, every computed value differs, and the diff says nothing about the arms; `arm-diff.py` now refuses such plans.
 
 Then destroy and sweep:
 
@@ -244,7 +244,7 @@ The baked image contains `/opt/tml/image-manifest.txt` (image digests as pulled)
    ../../scripts/preflight.sh ra03 undefended
    ```
    Then repeat step 3. Preflight checks the cell's seal, not zone-to-zone paths, so it should pass on both arms; the deliberate Z1 to Z3 path is FI-06's job to find.
-5. Run the arm diff against the baked plans (same commands as stage 3, with `-var ami_id=...` added to both). It must be clean.
+5. Run the arm diff for the baked shape: `../../scripts/arm-plans.sh -var ami_id=<baked AMI> -var build_record=BR-RA03-0.2`. It must be clean.
 6. Score from the evidence bucket, not from a local copy:
    ```
    aws s3 cp --recursive s3://<evidence bucket>/results/ra03/BR-RA03-0.2/ ./br-ra03-0.2/

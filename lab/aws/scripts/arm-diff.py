@@ -5,10 +5,10 @@ Compares the planned values of the same cell planned for both arms and fails if
 anything differs that is not tagged tml:control = "true". This is what turns "the
 only delta between arms is the controls" from an assertion into a check.
 
-  cd cells/ra03
-  terraform plan -refresh=false -var arm=defended   -out d.tfplan && terraform show -json d.tfplan > d.plan.json
-  terraform plan -refresh=false -var arm=undefended -out u.tfplan && terraform show -json u.tfplan > u.plan.json
-  python3 ../../scripts/arm-diff.py d.plan.json u.plan.json
+Both plans must be made from an empty state, so every resource is a create. Use
+arm-plans.sh, which does that in a throwaway workspace. A plan made against a
+live cell is refused: a no-op compared with a replacement makes every computed
+value look like an arm difference.
 
 Normalization: the strings "undefended" and "defended" are replaced by <ARM> in
 addresses and values, so names and the tml:arm tag do not count as differences.
@@ -51,9 +51,26 @@ def is_control(values):
     return False
 
 
+def not_from_empty(plan):
+    """Addresses whose planned action is anything but a create (or a data read)."""
+    bad = []
+    for rc in plan.get("resource_changes", []):
+        actions = rc.get("change", {}).get("actions", [])
+        if actions not in (["create"], ["read"]):
+            bad.append(f"{rc['address']} ({'/'.join(actions)})")
+    return bad
+
+
 def main(a_path, b_path):
-    a = resources(json.load(open(a_path)))
-    b = resources(json.load(open(b_path)))
+    plans = [json.load(open(a_path)), json.load(open(b_path))]
+    for path, plan in zip((a_path, b_path), plans):
+        bad = not_from_empty(plan)
+        if bad:
+            print(f"{path}: not planned from an empty state ({len(bad)} resources are not creates, "
+                  f"e.g. {bad[0]}). Use arm-plans.sh.")
+            return 2
+    a = resources(plans[0])
+    b = resources(plans[1])
     violations, controls = [], 0
     for addr in sorted(set(a) | set(b)):
         va, vb = a.get(addr), b.get(addr)

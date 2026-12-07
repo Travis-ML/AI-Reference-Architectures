@@ -5,7 +5,8 @@
 #
 #   scripts/preflight.sh <cell> <arm> [--plans <defended.json> <undefended.json>]
 #
-# PF-06 (arm diff) runs only when both plan JSON files are given; see arm-diff.py.
+# PF-06 (arm diff) runs only when both plan JSON files are given. Make them with
+# arm-plans.sh (empty-state plans); arm-diff.py refuses plans made against a live cell.
 # Results: scripts/out/preflight-<cell>-<arm>-<run id>.jsonl (gitignored: it holds
 # instance IDs and ARNs). Upload it to the evidence bucket from the runner when the
 # results pipeline exists; until then it is a local record, not a run of record.
