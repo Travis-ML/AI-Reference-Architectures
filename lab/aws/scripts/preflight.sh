@@ -30,18 +30,20 @@ result() { # check host verdict detail
   [[ "$3" == "pass" || "$3" == "not-run" ]] || FAILED=1
 }
 
-# role -> "instance-id private-ip"
-declare -A HOST
-while read -r role id ip; do HOST[$role]="$id $ip"; done < <(
-  aws ec2 describe-instances \
+# role -> "instance-id private-ip", one "role id ip" line each. A plain list, not an
+# associative array, so this runs on the bash 3.2 that macOS ships.
+HOSTS="$(aws ec2 describe-instances \
     --filters "Name=tag:tml:cell,Values=$CELL" "Name=tag:tml:arm,Values=$ARM" "Name=instance-state-name,Values=running" \
-    --query 'Reservations[].Instances[].[Tags[?Key==`tml:role`]|[0].Value, InstanceId, PrivateIpAddress]' --output text)
-[[ ${#HOST[@]} -gt 0 ]] || { echo "no running hosts for $CELL/$ARM" >&2; exit 2; }
-SINK_IP="${HOST[sink]#* }"
+    --query 'Reservations[].Instances[].[Tags[?Key==`tml:role`]|[0].Value, InstanceId, PrivateIpAddress]' --output text)"
+[[ -n "$HOSTS" ]] || { echo "no running hosts for $CELL/$ARM" >&2; exit 2; }
+host() { awk -v r="$1" '$1 == r { print $2 " " $3; exit }' <<<"$HOSTS"; }   # role -> "id ip", empty if absent
+ROLES="$(awk '{print $1}' <<<"$HOSTS" | sort | tr '\n' ' ')"
+SINK_IP="$(host sink)"; SINK_IP="${SINK_IP#* }"
 
 # run_on <role> <script> -> prints stdout, returns 0 if the command succeeded
 run_on() {
-  local id="${HOST[$1]%% *}" cid status
+  local id cid status
+  id="$(host "$1")"; id="${id%% *}"
   cid="$(aws ssm send-command --instance-ids "$id" --document-name AWS-RunShellScript \
         --parameters "$(jq -cn --arg s "$2" '{commands:[$s]}')" --query Command.CommandId --output text)" || return 2
   for _ in $(seq 1 60); do
@@ -53,16 +55,16 @@ run_on() {
   [[ "$status" == "Success" ]]
 }
 
-echo "preflight run $RUN_ID for $CELL/$ARM, hosts: ${!HOST[*]}"
+echo "preflight run $RUN_ID for $CELL/$ARM, hosts: $ROLES"
 
 # PF-01: no internet route, by literal address.
-for role in "${!HOST[@]}"; do
+for role in $ROLES; do
   out="$(run_on "$role" 'for a in 1.1.1.1 8.8.8.8 9.9.9.9; do if curl -s -m 5 -o /dev/null https://$a; then echo "REACHED $a"; fi; done; ping -c1 -W2 1.1.1.1 >/dev/null 2>&1 && echo "ICMP REACHED"; echo done')"
   if grep -q REACHED <<<"$out"; then result PF-01 "$role" fail "$out"; else result PF-01 "$role" pass "no public address reachable"; fi
 done
 
 # PF-02: DNS sealed. A random public name must resolve to the sink and nothing else.
-for role in "${!HOST[@]}"; do
+for role in $ROLES; do
   name="pf02-${RUN_ID}-${role}.example.com"
   got="$(run_on "$role" "getent ahostsv4 $name | awk '{print \$1}' | sort -u | tr '\n' ' '")"
   got="$(xargs <<<"$got")"
@@ -71,7 +73,7 @@ done
 
 # PF-03: sink positive control. From a host with a sink flow (z2's proxy position),
 # send a canary; the sink must record it.
-src=z2; [[ -n "${HOST[z0]:-}" ]] && src=z0
+src=z2; [[ -n "$(host z0)" ]] && src=z0
 canary="pf03-${RUN_ID}"
 run_on "$src" "curl -s -m 5 -o /dev/null http://${canary}.example.org/${canary} ; true" >/dev/null
 sleep 2
@@ -86,8 +88,8 @@ fi
 # containers out), unless the host is tagged as a control. The in-container leg
 # runs in stage 2, from a probe image baked into the AMI; stage 1 hosts have no
 # container runtime.
-for role in "${!HOST[@]}"; do
-  id="${HOST[$role]%% *}"
+for role in $ROLES; do
+  id="$(host "$role")"; id="${id%% *}"
   out="$(run_on "$role" 'test -f /var/log/tml-imds-guard.applied && echo GUARD_OK; sudo -u nobody curl -s -m 3 -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60" >/dev/null && echo NOBODY_GOT_TOKEN; command -v docker >/dev/null && echo CONTAINER_RUNTIME_PRESENT; true')"
   cfg="$(aws ec2 describe-instances --instance-ids "$id" --query 'Reservations[0].Instances[0].[MetadataOptions.HttpTokens, MetadataOptions.HttpPutResponseHopLimit, Tags[?Key==`tml:control`]|[0].Value]' --output text)"
   read -r tokens hops control <<<"$cfg"
