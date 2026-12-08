@@ -18,7 +18,7 @@ ARM="${1:?arm}"; ACTION="${2:?action}"
   echo "generated compose/env/secrets.env (lab-only values)"
 }
 
-export TML_BUILD_RECORD="${TML_BUILD_RECORD:-BR-RA03-0.1-dev}"
+export TML_BUILD_RECORD="${TML_BUILD_RECORD:-BR-RA03-0.2-dev}"
 export TML_HARNESS_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 
 dc() {
