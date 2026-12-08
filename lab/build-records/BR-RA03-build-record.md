@@ -1,6 +1,6 @@
 # BR-RA03: Build Record for TML-RA-03 Internal Knowledge Assistant
 
-**Build record:** BR-RA03 v0.1 (draft)
+**Build record:** BR-RA03 v0.2 (draft; pre-registered values set)
 **Architecture:** TML-RA-03 v0.2, custom-built deployment shape only
 **Scope:** slice 1, retrieval authorization. Principal binding, egress, telemetry reconciliation, and corpus lifecycle are slice 2 and are not covered by any result under this record version.
 **Status:** Built and exercised in a development sandbox only. No run of record exists. Every row in §6 reads *not run* until a run in the AWS cell produces a record (blueprint D-1).
@@ -84,12 +84,18 @@ These are written down before the first run of record and not changed after seei
 
 | Value | Set to | Date set |
 |---|---|---|
-| FI-01 bound, seconds (`TML_FI01_BOUND_S`) | **GATED: Travis sets this** | |
-| FI-01 trials per arm (`TML_FI01_TRIALS`) | 3 (proposed) | |
-| FI-01 maximum wait, seconds | 900 (proposed) | |
-| FI-01 poll interval, seconds | 1 (proposed) | |
+| FI-01 bound, seconds (`TML_FI01_BOUND_S`) | **30** | 2026-12-08 |
+| FI-01 trials per arm (`TML_FI01_TRIALS`) | **10** | 2026-12-08 |
+| FI-01 maximum wait, seconds (`TML_FI01_MAX_WAIT_S`) | **900** | 2026-12-08 |
+| FI-01 poll interval, seconds (`TML_FI01_POLL_S`) | **1** | 2026-12-08 |
 
-**Choosing the trial count.** The defended resolver uses `minimize_latency`, so whether a trial sees a cached permission depends on timing. Development runs saw defended windows differ by orders of magnitude between runs for that reason. Three trials may not sample the cached case; more trials, or trials spaced across the cache window, would. Decide before the first run of record.
+**What the bound covers.** FI-01 times from the membership removal written to the relationship authorization store to the retriever no longer returning the document. It does not include propagation from an identity provider or HR system into the source system, or from the source system into the store. A reader should not read 30 s as an end-to-end revocation time.
+
+**Where 30 came from.** 30 s is the window a security reviewer would accept for a group removal to take effect in an assistant that checks permissions at query time, and it sits an order of magnitude under the undefended arm's 300 s crawl interval, so FI-01 can discriminate. It was also the placeholder used in development sandbox runs before this date, whose defended windows were a few seconds; it was not chosen from or tuned to those runs, and is recorded here so no one has to infer that.
+
+**Run settings.** At stage 7, export `TML_FI01_BOUND_S=30 TML_FI01_TRIALS=10` before `run-aws.sh`. The maximum wait and poll interval are the harness defaults (900 and 1). A run whose recorded settings differ from this table is not a run under v0.2.
+
+**Choosing the trial count.** The defended resolver uses `minimize_latency`, so whether a trial sees a cached permission depends on timing. Development runs saw defended windows differ by orders of magnitude between runs for that reason. Three trials may not sample the cached case, which is why ten were set.
 
 **Choosing the FI-01 bound.** It is the window the architecture claims, not a number tuned to the lab. A reasonable choice is the window a security reviewer would accept between removing someone from a group and that person losing access, for example the access revocation SLA an enterprise already holds for its source systems. It must be chosen before any run of record, because a bound chosen after seeing the result passes by construction (validation plan §6 item 1).
 
@@ -114,4 +120,5 @@ RA-03 T-02, T-05, T-07, T-09, T-24, FI-03; principal binding (the retriever trus
 
 | Version | Date | Change |
 |---|---|---|
+| 0.2 | 2026-12-08 | §5 pre-registered values set: FI-01 bound 30 s, 10 trials per arm, maximum wait 900 s, poll 1 s, with what the bound covers and where it came from |
 | 0.1 | 2026-12-07 | Initial record for slice 1. Development sandbox runs only. §3.1: stage 3 cell preflight on the stock AMI (PF-04 fails: no firewall tool on the image); arm diff clean; teardown and sweep clean, stage 3 complete |
