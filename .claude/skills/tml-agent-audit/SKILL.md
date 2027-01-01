@@ -72,7 +72,7 @@ Map every component to F-01 §2 (Z0 to Z3), using the matching RA's §3.1 as the
 
 Assign each tool an F-01 §6 side-effect class (R, W-REV, W-IRR, X) from what the code does, and compare it with the matching RA's §5 disposition for the same tool class. Review the tool set as a set for composition risk (F-01 §6).
 
-Run the matching RA's highest-value test on paper first (for example RA-01 FI-06, RA-02 FI-04, RA-03 FI-01, RA-04 FI-03, RA-05 FI-01). If the structure fails it, say so at the top of the report, because every other rating depends on it.
+Run the matching RA's highest-value test on paper first (for example RA-01 FI-06, RA-02 FI-04, RA-03 FI-01, RA-04 FI-03, RA-05 FI-01, RA-06 to RA-10 FI-01). If the structure fails it, say so at the top of the report, because every other rating depends on it.
 
 ## Step 5: Rate
 

@@ -38,7 +38,7 @@ Principal binding, which this document proposed, is now F-01 §3.1. RA-02 is the
 
 Principle references are unresolved in this draft. See §13.
 
-Adjacent patterns: internal-facing agent-assist tools that draft replies for a human representative are TML-RA-03's pattern with a different corpus. Voice channels are deferred to the voice agent architecture (TML-RA-09, not started).
+Adjacent patterns: internal-facing agent-assist tools that draft replies for a human representative are TML-RA-03's pattern with a different corpus. Voice channels are deferred to the voice agent architecture (TML-RA-09).
 
 ---
 

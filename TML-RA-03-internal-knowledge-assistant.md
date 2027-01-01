@@ -33,7 +33,7 @@ Two identifiers in the 2026 LLM edition matter more to this pattern than to any 
 
 Depends on TML-F-01 for the zone model and zone reachability test (§2), principal binding (§3.1), tool contracts (§6), query-time authorization at the retrieval boundary (§8.1), isolated parsing of documents entering the corpus (§8.2), telemetry (§10, §10.1), and the evaluation harness and validation model (§11, §11.1).
 
-The two F-01 additions this document required now exist: principal binding (F-01 §3.1) and query-time authorization at the retrieval boundary (F-01 §8.1). The second was placed in the substrate because the security operations agent pattern (TML-RA-06, not started) needs it too. This document remains the full application of it.
+The two F-01 additions this document required now exist: principal binding (F-01 §3.1) and query-time authorization at the retrieval boundary (F-01 §8.1). The second was placed in the substrate because the security operations agent pattern (TML-RA-06) needs it too. This document remains the full application of it.
 
 Adjacent patterns: customer-facing assistants are TML-RA-02. Batch extraction from documents with no conversational interface is TML-RA-04. Assistants with no retrieval are model-as-component and governed by the LLM Top 10 alone.
 
