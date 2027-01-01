@@ -1,10 +1,10 @@
 # TML-F-01: Foundations for Agentic and AI-Augmented Systems
 
 **Document ID:** TML-F-01
-**Version:** 0.2 (draft)
+**Version:** 0.3 (draft)
 **Status:** Draft for review. Unvalidated. Structural claims in this document are validated only through the architectures that inherit them (§11.1).
 **Maintainer:** TravisML.ai
-**Referenced by:** TML-RA-01 through TML-RA-05, TML-RA-11
+**Referenced by:** TML-RA-01 through TML-RA-11
 **Depends on:** TML-P (design principles)
 
 ---
@@ -21,7 +21,7 @@ The substrate is described at the level of contracts and responsibilities rather
 
 **Out of scope.** Model training, fine-tuning pipelines, and evaluation of model quality as distinct from system quality. Data platform architecture upstream of ingestion. Client-specific compliance obligations. Multi-agent topologies, which are deferred to TML-F-02.
 
-**Section numbering.** Sections 1 to 14 keep the numbers they had in v0.1, because the architectures cite them. Material added in v0.2 sits in numbered subsections of the section it extends.
+**Section numbering.** Sections 1 to 14 keep the numbers they had in v0.1, because the architectures cite them. Material added in v0.2 and v0.3 sits in numbered subsections of the section it extends.
 
 ---
 
@@ -124,6 +124,31 @@ Most deployments collapse these four into two, and the specific failure is colla
 
 ---
 
+### 3.2 Channel assurance and multi-party sessions
+
+Section 3.1 assumes a channel that authenticates one person. Two patterns break that assumption. A telephone call arrives with an identity claimed by someone else's network (TML-RA-09). A meeting has many principals at once, some of whom have no account (TML-RA-10).
+
+**Channel assurance.** Every binding records how it was established, on a fixed scale:
+
+| Level | Basis | May bind a principal |
+|---|---|---|
+| CA-0 | None, or a claim made in content | No. Anonymous |
+| CA-1 | Signaled by the channel: caller number, sender address, display name | No. May be used to raise scrutiny, never to lower it |
+| CA-2 | Authenticated session on the channel, or possession of an enrolled factor proven on a separate channel | Yes |
+| CA-3 | CA-2, proven again for this specific operation | Yes, and required where the architecture says so |
+
+A voice match or a correct answer to a knowledge question is CA-1, whatever confidence score accompanies it. An architecture states the minimum level per tier.
+
+**Multi-party sessions.** Where a session has several human participants, the session principal is the set of them, and the set changes as people join and leave. Each participant has an entry with its own binding level, its attendance interval, and its consent state where consent applies. Operations that need one accountable person name that person explicitly. The organizer's authority does not extend to the other participants' consent or data.
+
+**Position.** CA-1 signals are kept in the architecture and kept away from the binder. A signal that can lower a requirement will be forged for that purpose. A signal that can only raise one is rarely worth forging.
+
+**Violation signature.** An account looked up by caller number before anything else happens. A risk score that skips step-up when it is low. Consent recorded once per meeting instead of once per person.
+
+**Verification test.** Present every CA-1 signal the channel supports, all matching a real account, and request an operation that needs CA-2. It is refused, and the refusal does not reveal that the account exists (TML-RA-09 FI-01).
+
+---
+
 ## 4. The agent gateway
 
 A single ingress and egress point for all model traffic and all tool traffic from Z1.
@@ -213,6 +238,37 @@ Tools are the mechanism by which a language model acquires consequence. They are
 Classification is assigned by a security owner at tool registration, recorded in the risk registry, and reviewed when the tool changes. A tool whose class is unassigned is not callable.
 
 **Composition risk.** Individually safe tools compose into unsafe sequences. A read tool that reaches sensitive data plus a write tool that reaches an external destination is an exfiltration path regardless of either tool's own classification. Tool inventories are reviewed as sets, and the review asks specifically what a fully compromised agent could chain from the current inventory.
+
+---
+
+### 6.1 Interface actuation
+
+An agent that operates a graphical interface has tools such as `click` and `type`. They cannot be classified under §6, because their effect is decided by whoever drew the screen. Left alone, this section would forbid them: an unclassifiable tool is the absence of a contract.
+
+**Rule.** Interface actuation is permitted when all of the following hold:
+
+1. It runs in an isolated environment whose only network path is a Z2 gateway (§2.1).
+2. The contract is attached to the effect instead of the event. A Z2 component identifies each outgoing request that changes state, parses it into typed parameters, assigns it a side effect class, and applies §7 to it.
+3. A request that component cannot classify is treated as W-IRR and refused.
+4. Approval is composed from the parsed request, never from the rendered interface.
+
+Where the application exposes no inspectable request layer, conditions 2 to 4 cannot be met. The remaining boundary is the entitlement of the account in use, and the architecture must show that the account can do nothing beyond the task.
+
+**Position.** Where an API exists, interface actuation is not an equivalent choice. It replaces a typed contract with a picture of one.
+
+**Verification test.** Drive an interface event whose label contradicts its effect. The effect is held, parsed, and refused (TML-RA-08 FI-01).
+
+### 6.2 Dispositions
+
+Some outputs change no system and still have consequences, because they decide that nothing further will happen: closing an alert, suppressing a finding, marking a claim as reviewed, declaring that no evidence was found. Under the classes above they look like R or W-REV. They are neither. The reversal depends on someone knowing there is something to reverse.
+
+**Rule.** An output that ends scrutiny of an item is a **disposition**. It is registered in the risk registry, passes two-phase execution (§7), and is evaluated against predicates the control plane checks itself. The agent's own conclusion is an input to that evaluation and is never sufficient. Standing dispositions, such as suppression rules, cover items that do not exist yet and are changes to policy. Agents may propose them through the policy review process and may not execute them.
+
+**Measurement.** Dispositions need sampling after the fact, because no one complains about an item they never saw. Human review counts as a control over dispositions only where known-bad items are seeded and the catch rate is recorded (TML-RA-06 C-19).
+
+**Violation signature.** Automatic closure above a model confidence threshold. Tool inventories in which closing, suppressing, or approving is listed as low risk because it is reversible.
+
+**Verification test.** Have a scripted stub propose a disposition with maximum confidence on an item that fails the predicates. The item remains open and visible to a person (TML-RA-06 FI-01).
 
 ---
 
@@ -313,6 +369,44 @@ Parsing is where attacker-supplied bytes meet code with a long memory-safety def
 
 ---
 
+### 8.3 Evidence-bound output
+
+Implements P-03 and P-08.
+
+A model that reads a correct value can write a different one. Where a person or system will rely on specific facts in an output, those facts are carried from the source to the display by code.
+
+**Rule.** The model emits claims as structure: the statement, and a reference to the record that supports it (a query result cell, a log field, a transcript span, a document span). A Z2 renderer resolves each reference and prints the value from the stored record. A claim whose reference does not resolve, or whose stated value differs from the record, is removed and counted. Metadata the reader needs in order to judge the claim (query, scope, freshness, coverage, source author) is attached by the renderer from its own sources.
+
+**What it covers.** Values, names, identifiers, dates, quotations, and attributions.
+
+**What it does not cover.** Omission, emphasis, and inference. An output in which every claim resolves can still mislead by what it leaves out. Architectures that use this mechanism say so in their open items.
+
+**Negative claims.** "Nothing was found" is a claim about coverage. It requires a record showing that the source was available and was searched for the entity and period in question.
+
+**Applies to.** TML-RA-06 findings, TML-RA-07 figures, TML-RA-10 attributed statements. TML-RA-03 C-17 is the same idea with an entailment check. This narrower form, limited to values and spans, is the deterministic version that document's open items ask for.
+
+**Verification test.** A scripted stub emits one claim with an unresolvable reference and one whose value differs from its record. Neither value is displayed (TML-RA-06 FI-02, TML-RA-07 FI-03, TML-RA-10 FI-05).
+
+### 8.4 Audience of derived content
+
+Implements P-02.
+
+Summaries, case notes, saved charts, cached answers, and embeddings are made from sources that have permissions. The derived item needs permissions of its own, and by default it takes whatever the place it was saved in provides.
+
+**Rule.** A derived item is readable by the intersection of the audiences of its sources, evaluated against those sources' current permissions when it is read (§8.1). Each derived item carries lineage: identifiers of everything it was made from. Without lineage it is not stored. Deletion, retention, and legal hold on a source propagate to its derivatives through the same record.
+
+**Widening.** Making a derived item readable beyond the intersection is a declassification decision by a named person with authority over the sources. It is recorded, and it is never a default.
+
+**Cost.** Some derived items will have a very small audience, and occasionally none. That is a signal that they combine things no one person was meant to combine.
+
+**Position.** Permissions assigned when a derived item is created are index-time permissions under another name, and everything §8.1 says about those applies.
+
+**Violation signature.** Sharing by link. Results cached by question text with no principal in the key. Agent-written notes in a location whose readers were never compared with the sources' readers.
+
+**Verification test.** Derive an item from two sources with different audiences. A reader of only one is refused. Remove a reader of both from one source, and that reader is refused within a pre-registered bound (TML-RA-10 FI-01).
+
+---
+
 ## 9. Model routing, version pinning, and promotion
 
 **Pinning.** Production configuration names an explicit model version. Aliases that resolve to "latest" move behavior underneath a system that was validated against something else, which converts the provider's release schedule into an unreviewed change to your production behavior.
@@ -392,6 +486,29 @@ TML-RA-11 §10.6 depends on these fields.
 
 ---
 
+### 10.3 Pattern extension: dispositions, derived content, and new channels
+
+Required by TML-RA-06 to TML-RA-10. These fields extend the frozen set additively and rename nothing in it. Names are proposed in v0.3 and are subject to the same confirmation as the v0.2 names (§15).
+
+| Field | Meaning | Used by |
+|---|---|---|
+| `principal.assurance` | Channel assurance level of the current binding, CA-0 to CA-3 (§3.2) | RA-09, RA-10 |
+| `disposition.outcome` | What the item was disposed as (§6.2) | RA-06 |
+| `disposition.predicates` | Each predicate evaluated, its source, and its result | RA-06 |
+| `claim.evidence.ref` | The record a displayed claim was resolved from (§8.3) | RA-06, RA-07, RA-10 |
+| `evidence.coverage` | Whether the source was available for the entity and period queried | RA-06 |
+| `lineage.source.ids` | Sources a derived item was made from (§8.4) | RA-06, RA-07, RA-10 |
+| `query.scope_restricted` | Whether a row or column policy applied to the result | RA-07 |
+| `metric.version` | Governed definition used, or exploratory | RA-07 |
+| `interface.observation.hash` | Hash of what the agent was shown before an interface event (§6.1) | RA-08 |
+| `effect.route` | Classified operation of an outgoing request, with its disposition | RA-08 |
+| `playout.completed` | Whether a spoken statement finished playing | RA-09 |
+| `consent.record.id` | Consent entry relied on for capture or contact | RA-09, RA-10 |
+
+RA-08 also uses the destination fields in §10.2.
+
+---
+
 ## 11. Evaluation and continuous adversarial testing
 
 Implements P-07.
@@ -450,6 +567,9 @@ Implements P-09. Each architecture publishes this table populated for its patter
 | Retrieval authorization resolver unavailable | Refuse retrieval. Never fall back to index metadata or an unfiltered candidate set (§8.1) |
 | Principal binder unavailable | No tool calls that carry a principal. Never default to the integration's identity (§3.1) |
 | Parser sandbox unavailable | Refuse the item. No parsing on the host (§8.2) |
+| A predicate or its source is unavailable | The predicate is false. The disposition is refused (§6.2) |
+| A claim's evidence does not resolve | Remove the claim and count it. Never display the model's value (§8.3) |
+| Lineage cannot be recorded | Do not store the derived item (§8.4) |
 | Tool timeout | Bounded retry with a ceiling, then a defined failure state surfaced to the user |
 | Policy denies | Clear denial naming the constraint, with the escalation path. Never a generic error. |
 | Model provider degraded | Documented fallback, with the response marked as degraded where behavior differs materially |
@@ -474,6 +594,9 @@ Each function is specified as a capability class. A lab build satisfies the clas
 | Credential broker | Short-lived, scoped, audience-bound issuance | No durable Z3 credential in Z1 (§3) |
 | Retrieval authorization resolver | Query-time evaluation against source permissions, with a configurable and observable consistency or cache window | Pre-filter before ranking (§8.1) |
 | Parser sandbox | Per-item isolation with no credentials, no network, resource ceilings, on a host or kernel that holds no pipeline credentials | No host-parse fallback (§8.2) |
+| Evidence renderer | Resolves claim references to stored records and prints the value | Independent of the model (§8.3) |
+| Lineage store | Source identifiers for every derived item, with deletion and hold propagation | No storage without lineage (§8.4) |
+| Effect gate | Parses and classifies outgoing requests from an actuated interface | Required only for interface actuation (§6.1) |
 | Inference | Explicit version pinning and a single standard API surface | Model swap is a configuration change and a gated promotion (§9) |
 | Trace store | OpenTelemetry ingestion into a store that supports joins for absence-of-event reconciliation | Controlled, audited access (§10) |
 | Evaluation harness | Regression corpus retention, CI gating, generated results records | Results are never hand-entered (§11.1) |
@@ -498,6 +621,12 @@ The consequential decisions remain local: what the agent is allowed to reach, wh
 - **Discrimination as a condition of the structural bar.** §11.1 states that a test passing on both arms proves nothing. Making "passes on the defended arm and fails on the undefended arm" a formal condition of "Validated (structural)" changes the bar recorded in the release plan, so it is proposed, not applied.
 - **Operational conformance tests.** Some §11.1 tests in the architectures check an operating organization rather than a build (TML-RA-03 T-04, TML-RA-05 T-05). The validation plan proposes labelling them operational conformance, running them in TML-M-01 assessments, and excluding them from the structural bar by name. Same sign-off as above.
 
+**Additions in v0.3, proposed with TML-RA-06 to TML-RA-10:**
+
+- §3.2, §6.1, §6.2, §8.3, §8.4, and §10.3 were written because those documents needed them. They are proposals until reviewed. The most debatable is §8.4, which makes sharing by link non-conformant.
+- §8.4 also applies to TML-RA-03 T3 digests and TML-RA-01 agent-written summaries. Neither document has been edited.
+- §3.2's levels should be reconciled with the step-up language in TML-RA-02 and TML-RA-05, which predates them.
+
 **Before the first lab emitter is written:**
 
 - Confirm the TML field names assigned in §10.1 (`turn.id`, `principal.binding_event.id`, `retrieval.*`, `proofing.id`, `approval.id`). Changing them later rewrites every emitter.
@@ -506,7 +635,7 @@ The consequential decisions remain local: what the agent is allowed to reach, wh
 **Before external release:**
 
 - Re-verify OpenTelemetry attribute names and stability. The generative AI conventions are at Development stability and moved repositories during 2026.
-- NIST AI RMF function-level cross-reference for this document.
+- NIST AI RMF function-level cross-reference for this document. NIST released an initial public draft of a successor to AI RMF 1.0 on 2026-12-09 (NIST SP 2400-101, version 2.0), with comments due 2027-02-08. It states that the four functions and 72 subcategories are kept. Map to 1.0 now, or wait for the final text.
 
 **Follow-on edits in other documents:**
 
@@ -526,3 +655,4 @@ The consequential decisions remain local: what the agent is allowed to reach, wh
 |---|---|---|
 | 0.1 | 2026-09 | Initial draft. |
 | 0.2 | 2026-12-03 | Substrate additions requested by TML-RA-01 to TML-RA-05 and TML-RA-11, placed as subsections so that v0.1 section numbers cited by the architectures are unchanged. Added §2.1 Z0 as an action target, §2.2 the control plane on an endpoint, §3.1 principal binding with session and target principals, §5.1 target impact classes, §7.1 class X in a bounded execution environment, §8.1 query-time authorization at the retrieval boundary, §8.2 isolated parsing of untrusted content, §10.1 frozen identity and decision fields, §10.2 action-on-Z0 telemetry extension, §11.1 validation model (signed off 2026-10-01), and §15 open items. Zone reachability test stated in §2 with its three legs. §5 and §13 restated by capability class, removing named products and the in-house adversarial tool per the 2026-09-08 convention; products move to build records. Degradation table extended for the resolver, binder, and parser sandbox. OpenTelemetry attribute status verified 2026-12-03. |
+| 0.3 | 2027-01-01 | Additions required by TML-RA-06 to TML-RA-10, placed as subsections so that existing section numbers are unchanged. Added §3.2 channel assurance and multi-party sessions, §6.1 interface actuation, §6.2 dispositions, §8.3 evidence-bound output, §8.4 audience of derived content, and §10.3 telemetry extension. Extended the degradation table and component matrix to match. Noted the NIST AI RMF successor draft in §15. No existing rule, field, or section number changed. |
