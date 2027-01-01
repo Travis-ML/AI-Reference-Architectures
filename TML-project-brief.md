@@ -23,12 +23,17 @@ It serves three purposes at once, and the tension between them drives most of th
 | Document | ID | Status |
 |---|---|---|
 | Design Principles | TML-P | Draft v0.1 complete, 9 principles |
-| Foundations | TML-F-01 | Draft v0.2 (2026-12-03). Substrate additions from RA-01 to RA-05 and RA-11 written in |
+| Foundations | TML-F-01 | Draft v0.3 (2027-01-01). Substrate additions from RA-06 to RA-10 proposed on top of v0.2 |
 | Enterprise Coding Agent | TML-RA-01 | Draft v0.3, unvalidated. Vendor-agnostic rewrite done; build record BR-RA01 |
 | Customer-Facing Support Assistant | TML-RA-02 | Draft v0.2, unvalidated |
 | Internal Knowledge Assistant | TML-RA-03 | Draft v0.2, unvalidated |
 | Document Processing Pipeline | TML-RA-04 | Draft v0.2, unvalidated. Synthetic corpus TML-RA04-SYN 1.0.0 built |
 | Employee-Facing IT Service Desk Agent | TML-RA-05 | Draft v0.2, unvalidated |
+| Security Operations Agent | TML-RA-06 | Draft v0.1 (2027-01-01), unvalidated |
+| Analytical and Text-to-SQL Agent | TML-RA-07 | Draft v0.1 (2027-01-01), unvalidated |
+| Computer-Use and Browser Agent | TML-RA-08 | Draft v0.1 (2027-01-01), unvalidated |
+| Voice Agent | TML-RA-09 | Draft v0.1 (2027-01-01), unvalidated |
+| Communications Intelligence | TML-RA-10 | Draft v0.1 (2027-01-01), unvalidated |
 | Infrastructure Operations Agent | none | Archived. Takes the next free identifier if revived |
 | Penetration Testing Agent | TML-RA-11 | Draft v0.3 (2026-12-03), unvalidated. Runs on the consultant's laptop |
 

@@ -15,12 +15,17 @@ What sets this set apart is measurement. Numbers appear only when they come from
 | ID | Document | Version | Status |
 |---|---|---|---|
 | TML-P | [Design Principles](TML-P-design-principles.md) | 0.1 | Draft. Nine principles (P-01 to P-09), each with a violation signature and a verification test |
-| TML-F-01 | [Foundations](TML-F-01-foundations.md) | 0.2 | Draft. Shared substrate: four-zone trust model, identity and principal binding, gateway, policy and target impact, tool contracts, two-phase execution, retrieval authorization, isolated parsing, telemetry fields, validation model, degradation |
+| TML-F-01 | [Foundations](TML-F-01-foundations.md) | 0.3 | Draft. Shared substrate: four-zone trust model, identity and principal binding, gateway, policy and target impact, tool contracts, two-phase execution, retrieval authorization, isolated parsing, telemetry fields, validation model, degradation |
 | TML-RA-01 | [Enterprise Coding Agent](TML-RA-01-enterprise-coding-agent.md) | 0.3 | Unvalidated. Rewritten vendor-agnostic; structural validation specified in BR-RA01, not yet run |
 | TML-RA-02 | [Customer-Facing Support Assistant](TML-RA-02-customer-facing-support-assistant.md) | 0.2 | Unvalidated |
 | TML-RA-03 | [Internal Knowledge Assistant](TML-RA-03-internal-knowledge-assistant.md) | 0.2 | Unvalidated |
 | TML-RA-04 | [Document Processing Pipeline](TML-RA-04-document-processing-pipeline.md) | 0.2 | Unvalidated |
 | TML-RA-05 | [Employee-Facing IT Service Desk Agent](TML-RA-05-it-service-desk-agent.md) | 0.2 | Unvalidated |
+| TML-RA-06 | [Security Operations Agent](TML-RA-06-security-operations-agent.md) | 0.1 | Unvalidated |
+| TML-RA-07 | [Analytical and Text-to-SQL Agent](TML-RA-07-analytical-agent.md) | 0.1 | Unvalidated |
+| TML-RA-08 | [Computer-Use and Browser Agent](TML-RA-08-computer-use-browser-agent.md) | 0.1 | Unvalidated |
+| TML-RA-09 | [Voice Agent](TML-RA-09-voice-agent.md) | 0.1 | Unvalidated |
+| TML-RA-10 | [Communications Intelligence](TML-RA-10-communications-intelligence.md) | 0.1 | Unvalidated |
 | TML-RA-11 | [Penetration Testing Agent](TML-RA-11-penetration-testing-agent.md) | 0.3 | Unvalidated. Runs on the consultant's laptop; isolation by VM |
 
 ### Planning (not TML artifacts, no identifiers)
@@ -64,7 +69,7 @@ What sets this set apart is measurement. Numbers appear only when they come from
 
 Once a document publishes, its identifier is permanent. A published document is never renumbered. Inside an architecture, controls (`C-nn`), named failure scenarios (`S-nn`), tests (`T-nn`), and failure injections (`FI-nn`) are local to that document and are cited with the document ID, for example `TML-RA-03 FI-01`.
 
-Assigned but not yet written: RA-06 to RA-10 (Tier 2 roadmap in the brief), F-02 to F-04, O-01, M-01. New reference architectures take the next sequential number when they are created, so the series has no gaps (decided 2026-12-01). TML-RA-11 is the Penetration Testing Agent. The archived Infrastructure Operations Agent has no identifier and takes the next number if it is revived; release plan P-1 is superseded.
+Assigned but not yet written: F-02 to F-04, O-01, M-01. New reference architectures take the next sequential number when they are created, so the series has no gaps (decided 2026-12-01). TML-RA-11 is the Penetration Testing Agent. The archived Infrastructure Operations Agent has no identifier and takes the next number if it is revived; release plan P-1 is superseded.
 
 ---
 
